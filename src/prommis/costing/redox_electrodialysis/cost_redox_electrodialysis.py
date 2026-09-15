@@ -12,7 +12,7 @@ __author__ = "A. Ojo, B. Paul"
 __version__ = "1.0.0"
 
 from pyomo.core.base.units_container import InconsistentUnitsError
-from pyomo.environ import Constraint, NonNegativeReals, Param, Var
+from pyomo.environ import Constraint, NonNegativeReals, Param, Var, value
 from pyomo.environ import units as pyunits, floor
 
 import idaes.logger as idaeslog
@@ -59,7 +59,7 @@ def _add_scalable_cost_params(
     reference_cost,
     reference_cost_units,
     base_capacity_units,
-    base_capacity=1,
+    base_capacity=None,
     scaling_exponent=1.0,
 ):
     """
@@ -77,7 +77,6 @@ def _add_scalable_cost_params(
         reference_cost_units: unit for <item>_capital_cost, e.g. USD_May_2026/m**2
         base_capacity_units: unit for <item>_reference_size, e.g. m**2
 
-        ### Check the description here again
         base_capacity: If <item>_capital_cost is a quote for a specific size.
         scaling_exponent: default is 1.0 (linear scaling)
     """
@@ -93,16 +92,17 @@ def _add_scalable_cost_params(
         ),
     )
 
-    setattr(
-        blk,
-        f"{item}_base_capacity",
-        Param(
-            mutable=True,
-            initialize=base_capacity,
-            units=base_capacity_units,
-            doc=f"Reference size that {item}_capital_cost is quoted at",
-        ),
-    )
+    if base_capacity is not None:
+        setattr(
+            blk,
+            f"{item}_base_capacity",
+            Param(
+                mutable=True,
+                initialize=base_capacity,
+                units=base_capacity_units,
+                doc=f"Reference size that {item}_capital_cost is quoted at",
+            ),
+        )
 
     setattr(
         blk,
@@ -148,8 +148,19 @@ def _scaled_cost(blk, item, new_capacity, to_units):
     """
 
     reference_cost = getattr(blk, f"{item}_reference_cost")
-    base_capacity = getattr(blk, f"{item}_base_capacity")
+    base_capacity = getattr(blk, f"{item}_base_capacity", None)
     scaling_exponent = getattr(blk, f"{item}_scaling_exponent")
+
+    if base_capacity is None:
+        if value(scaling_exponent) != 1:
+            raise ConfigurationError(
+                f"{item}: base_capacity must be specified "
+                "when scaling_exponent is not 1."
+            )
+        return pyunits.convert(
+            reference_cost * new_capacity,
+            to_units=to_units,
+        )
 
     scale_factor = (new_capacity / base_capacity) ** scaling_exponent
 
@@ -216,48 +227,54 @@ class RedoxElectroldialysisCostingData(FlowsheetCostingBlockData):
         )
 
         self.redox_channel_structure_factor = Param(
-            mutable=True,
             initialize=0.5,
+            mutable=True,
             units=pyunits.dimensionless,
             doc="Redox channel structure cost, as a fraction of the electrode's cost",
         )
         self.diluate_concentrate_channel_structure_factor = Param(
-            mutable=True,
             initialize=0.5,
+            mutable=True,
             units=pyunits.dimensionless,
             doc="Diluate/concentrate channel structure cost, "
             "as a fraction of the membrane cost (one diluate and "
             "one concentrate channel per cell pair, i.e. one process channel per membrane)",
         )
         self.factor_membrane_replacement = Param(
-            mutable=True,
             initialize=0.2,
+            mutable=True,
             units=pyunits.year**-1,
             doc="Fraction of installed membrane (AEM and CEM) value replaced per year",
         )
         self.factor_electrode_replacement = Param(
-            mutable=True,
             initialize=0.2,
+            mutable=True,
             units=pyunits.year**-1,
             doc="Fraction of installed electrode value replaced per year",
         )
         self.rectifier_efficiency = Param(
-            mutable=True,
             initialize=0.95,
+            mutable=True,
             units=pyunits.dimensionless,
             doc="AC-to-DC rectifier efficiency",
         )
         self.pump_efficiency = Param(
-            mutable=True,
             initialize=0.7,
+            mutable=True,
             units=pyunits.dimensionless,
             doc="Combined pump and motor efficiency. Converts hydraulic power into shaft power",
         )
         self.annual_operating_hours = Param(
-            mutable=True,
             initialize=8000,
+            mutable=True,
             units=pyunits.hr / pyunits.year,
             doc="Hours the stack runs per year",
+        )
+        self.num_pumps = Param(
+            initialize=2,
+            mutable=True,
+            units=pyunits.dimensionless,
+            doc="Number of redox circulation pumps",
         )
 
     @staticmethod
@@ -288,11 +305,14 @@ class RedoxElectroldialysisCostingData(FlowsheetCostingBlockData):
             redox_circulation_pressure_drop: pressure drop around the redox circulation loops.
                 if None, pump gets a capital cost but no operating cost.
             num_aem: number of anion exchange mmebranes in the stack
-            num_cem: number of cation exchnage membranes in the stack.
+            num_cem: number of cation exchange membranes in the stack.
                 (Note, a stack needs 2N+1 membranes e.g. num_cem=N+1m num_aem=N)
-            fe2_charge_mass, fe3_charge_mass, edta_makeup_flow_mass: mass of fe2+, fe3+, edta in the
-                initial electrolyte charge. Specifying these quantities require specifying the price in
-                ``resource_prices``.
+            fe2_charge_mass: mass of fe2+ in the initial electrolyte charge.
+                Specifying this quantity requires specifying the price in ``resource_prices``.
+            fe3_charge_mass: mass of fe3+ in the initial electrolyte charge.
+                Specifying this quantity requires specifying the price in ``resource_prices``.
+            edta_makeup_flow_mass: mass of edta in the initial electrolyte charge.
+                Specifying this quantity requires specifying the price in ``resource_prices``.
         """
 
         p = blk.costing_package
@@ -304,40 +324,17 @@ class RedoxElectroldialysisCostingData(FlowsheetCostingBlockData):
         base_currency = p.base_currency
         base_period = p.base_period
 
-        @blk.Expression(doc="Area of a single concentrate/diluate channel")
-        def channel_area(b):
-            return b.unit_model.cell_width * b.unit_model.cell_length
-
-        @blk.Expression(doc="Number of anion exchange membranes")
-        def aem_num(b):
-            return num_aem
-
-        @blk.Expression(doc="Number of cation exchange membranes")
-        def cem_num(b):
-            return num_cem
-
-        @blk.Expression(doc="Total number of membranes (AEM + CEM)")
-        def membrane_num(b):
-            return num_aem + num_cem
-
-        @blk.Expression(
-            doc="Number of diluate + concentrate process channels. "
-            "Assumes the count satisfy 2N+1 membranes (AEM + CEM)"
-        )
-        def process_channel_num(b):
-            return b.membrane_num - 1
-
         @blk.Expression(doc="Total area of all anion exchange membranes")
         def aem_area(b):
-            return b.aem_num * b.channel_area
+            return num_aem * b.unit_model.cell_width * b.unit_model.cell_length
 
         @blk.Expression(doc="Total area of all cation exchange membranes")
         def cem_area(b):
-            return b.cem_num * b.channel_area
+            return num_cem * b.unit_model.cell_width * b.unit_model.cell_length
 
         @blk.Expression(doc="Total electrode area (cathode + anode)")
         def electrode_area(b):
-            return 2 * b.channel_area
+            return 2 * b.unit_model.cell_width * b.unit_model.cell_length
 
         @blk.Expression(doc="Cost of all anion exchange membranes")
         def aem_cost(b):
@@ -381,7 +378,7 @@ class RedoxElectroldialysisCostingData(FlowsheetCostingBlockData):
             if redox_circulation_flow_vol is None:
                 return 0 * base_currency
             else:
-                return 2 * _scaled_cost(
+                return p.num_pumps * _scaled_cost(
                     p, "pump", redox_circulation_flow_vol, base_currency
                 )
 
@@ -510,7 +507,7 @@ class RedoxElectroldialysisCostingData(FlowsheetCostingBlockData):
                 return 0 * pyunits.kW
             else:
                 return pyunits.convert(
-                    2
+                    p.num_pumps
                     * redox_circulation_flow_vol
                     * redox_circulation_pressure_drop
                     / p.pump_efficiency,

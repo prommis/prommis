@@ -8,12 +8,12 @@
 
 from pyomo.environ import ConcreteModel, Var, assert_optimal_termination
 from pyomo.environ import units as pyunits
-from pyomo.environ import value
 from pyomo.util.check_units import assert_units_consistent
 
 from idaes.core import FlowsheetBlock, UnitModelBlock, UnitModelCostingBlock
 from idaes.core.solvers import get_solver
 from idaes.core.util.model_statistics import degrees_of_freedom
+from idaes.core.util import DiagnosticsToolbox
 
 from prommis.costing.redox_electrodialysis.cost_redox_electrodialysis import (
     RedoxElectrodialysisCosting,
@@ -77,10 +77,15 @@ def main():
     if dof != 0:
         raise ValueError(f"Expected 0 degrees of freedom, found {dof}")
 
+    dt = DiagnosticsToolbox(m)
+
+    dt.assert_no_structural_warnings()
+
     solver = get_solver()
     results = solver.solve(m, tee=True)
     assert_units_consistent(m)
     assert_optimal_termination(results)
+    dt.assert_no_numerical_warnings()
 
     return m
 

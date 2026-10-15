@@ -17,7 +17,7 @@ from idaes.core.util import DiagnosticsToolbox
 
 from prommis.costing.redox_electrodialysis.cost_redox_electrodialysis import (
     RedoxElectrodialysisCosting,
-    RedoxElectroldialysisCostingData,
+    RedoxElectrodialysisCostingData,
 )
 
 
@@ -49,13 +49,15 @@ def build_flowsheet():
     m.fs.costing = RedoxElectrodialysisCosting()
     m.fs.redoxED.costing = UnitModelCostingBlock(
         flowsheet_costing_block=m.fs.costing,
-        costing_method=RedoxElectroldialysisCostingData.cost_redox_electrodialysis,
+        costing_method=RedoxElectrodialysisCostingData.cost_redox_electrodialysis,
         costing_method_arguments={
             "has_rectifier": True,
             "num_aem": 10,
             "num_cem": 11,
             "redox_circulation_flow_vol": 10 * pyunits.L / pyunits.min,
             "redox_circulation_pressure_drop": 0.5 * pyunits.bar,
+            "process_flow_vol": 10 * pyunits.L / pyunits.min,
+            "process_pressure_drop": 0.5 * pyunits.bar,
             "resource_prices": {
                 "iron_ii": 0.05 * pyunits.USD_May_2026 / pyunits.kg,
                 "iron_iii": 0.5 * pyunits.USD_May_2026 / pyunits.kg,

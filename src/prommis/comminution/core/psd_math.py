@@ -31,7 +31,9 @@ __author__ = "Daison Yancy Caballero"
 
 import math
 
-from prommis.comminution.core.smooth_functions import EPS_SMOOTH, smooth_clamp
+from pyomo.environ import sqrt
+
+from prommis.comminution.core.smooth_functions import EPS_SMOOTH
 
 # Passing fraction of the P80 percentile.
 P80_PASSING = 0.8
@@ -129,6 +131,19 @@ def finest_attainable_size(edges, target=P80_PASSING):
     return edges[0] + target * (edges[1] - edges[0])
 
 
+def _smooth_unit_clamp(frac, eps):
+    """Smooth ``min(1, max(0, frac))`` for ``eps > 0``, written as one quotient.
+
+    Equal to IDAES ``smooth_max(0, frac, eps) - smooth_max(0, frac - 1, eps)``. Far
+    outside [0, 1] the quotient rounds to exactly 0 or 1. It uses ``sqrt``, not
+    ``**0.5``, which the NL file writes as a general power that IPOPT can round
+    differently from Pyomo.
+    """
+    r0 = sqrt(frac**2 + eps**2)
+    r1 = sqrt((frac - 1) ** 2 + eps**2)
+    return (frac + r0) / (1 + r0 + r1)
+
+
 def size_at_passing_smooth(
     edges, cum, target, eps=EPS_SMOOTH, retained=None, total=None
 ):
@@ -159,7 +174,7 @@ def size_at_passing_smooth(
             frac = (target - aug[m]) / (aug[m + 1] - aug[m] + _EPS_DENOM)
         else:
             frac = (target - aug[m]) * total / (retained[m] + _EPS_DENOM * total)
-        result = result + (edges[m + 1] - edges[m]) * smooth_clamp(frac, 0.0, 1.0, eps)
+        result = result + (edges[m + 1] - edges[m]) * _smooth_unit_clamp(frac, eps)
     return result
 
 

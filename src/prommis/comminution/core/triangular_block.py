@@ -4,31 +4,41 @@
 # University of California, through Lawrence Berkeley National Laboratory, et al. All rights reserved.
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
-"""Triangular population-balance equations and numeric back-substitution.
+"""Triangular population-balance systems and their numeric solve.
 
 Each row is the balance equation for one size interval. Callers supply bins
-from finest to coarsest. The seeders solve the explicit-diagonal form,
-``d_i*x_i - sum_{j>i} c_ij*x_j = rhs_i``, or the recycle form,
-``x_i - sum_{j>=i} c_ij*x_j = rhs_i``, from coarsest to finest.
+from finest to coarsest, so breakage into finer bins makes the coefficient
+matrix upper triangular. The numeric solve checks each diagonal, coarsest
+first, and names the size interval of the first bad one before calling
+``scipy.linalg.solve_triangular``.
 """
 
 __author__ = "Daison Yancy Caballero"
 
 import math
 
-# Minimum diagonal magnitude for back substitution.
+import numpy
+from scipy.linalg import solve_triangular
+
+# Minimum diagonal magnitude for a numeric triangular solve.
 DIAGONAL_TOL = 1e-8
 
 
-def back_substitution(index_list, diagonal_value, coupling_value, rhs_value):
-    """Solve diagonal-explicit rows by float back substitution, coarsest first.
+def solve_upper_triangular(matrix, rhs, index_list):
+    """Solve ``matrix @ x = rhs`` for an upper-triangular ``matrix``.
 
-    Return ``{i: x_i}``; raise ``ValueError`` for a non-finite or near-zero diagonal.
+    ``matrix`` and the right-hand side vector ``rhs`` are converted to float
+    arrays, and ``index_list`` names the size interval of each row, in row
+    order, for the error messages. Return ``x`` as a NumPy array in row order.
+    Raise ``ValueError`` for a non-finite or near-zero diagonal, checked from
+    the coarsest row down; other entries are not checked.
     """
-    order = list(index_list)
-    out = {}
-    for i in reversed(order):
-        d = float(diagonal_value(i))
+    matrix = numpy.asarray(matrix, dtype=float)
+    rhs = numpy.asarray(rhs, dtype=float)
+    labels = list(index_list)
+    diagonal = matrix.diagonal()
+    for position in reversed(range(len(labels))):
+        i, d = labels[position], float(diagonal[position])
         if not math.isfinite(d):
             raise ValueError(
                 f"triangular system has a non-finite diagonal at interval "
@@ -40,16 +50,4 @@ def back_substitution(index_list, diagonal_value, coupling_value, rhs_value):
                 f"|diagonal| = {abs(d):.3e} < {DIAGONAL_TOL:.3e} "
                 f"(diagonal = {d:.3e})."
             )
-        coupled = sum(float(coupling_value(i, j)) * out[j] for j in order if j > i)
-        out[i] = (float(rhs_value(i)) + coupled) / d
-    return out
-
-
-def back_substitution_recycle(index_list, coupling_value, rhs_value):
-    """Solve recycle rows by float back substitution (diagonal ``1 - c_ii``)."""
-    return back_substitution(
-        index_list,
-        lambda i: 1.0 - float(coupling_value(i, i)),
-        coupling_value,
-        rhs_value,
-    )
+    return solve_triangular(matrix, rhs, lower=False, check_finite=False)

@@ -924,6 +924,15 @@ class CrusherSolidPSDData(UnitModelBlockData):
             "initialize() method. Use CrusherSolidPSDInitializer instead."
         )
 
+    def fix_initialization_states(self):
+        """Fix the inlet port only.
+
+        The inherited method fixes every port whose full name contains
+        ``inlet``, so a unit named, for example, ``inlet_crusher`` would also
+        fix its outlet and fail the initializer's DoF check.
+        """
+        self.inlet.fix()
+
     # Configuration and input validation
 
     def _resolve_configuration(self):

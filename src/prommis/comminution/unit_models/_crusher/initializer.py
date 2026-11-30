@@ -11,6 +11,8 @@ __author__ = "Daison Yancy Caballero"
 import math
 from collections import namedtuple
 
+import numpy
+
 from pyomo.common.config import ConfigDict, ConfigValue
 from pyomo.contrib.solver.common.util import NoSolutionError
 from pyomo.environ import Var, check_optimal_termination, units, value
@@ -22,7 +24,7 @@ from idaes.core.util.exceptions import ConfigurationError, InitializationError
 from idaes.core.util.model_statistics import large_residuals_set
 
 from prommis.comminution.core.psd_math import finest_attainable_size
-from prommis.comminution.core.triangular_block import back_substitution_recycle
+from prommis.comminution.core.triangular_block import solve_upper_triangular
 from prommis.comminution.core.unit_utils import unit_conversion_factor
 from prommis.comminution.functions import distributions
 from prommis.comminution.functions.power_laws import (
@@ -484,12 +486,13 @@ class CrusherSolidPSDInitializer(sr.SizeReducerInitializerBase):
         Return ``(product, load)``, both indexed by component and interval.
         """
         product, load = {}, {}
+        c_vec = crushing_data.classification
         for s, m_s in feed_totals.items():
-            b_s = crushing_data.breakage[s]
-            c_vec, f_s = crushing_data.classification, feed_rows[s]
-            x = back_substitution_recycle(
-                intervals, lambda i, j: b_s[i][j] * c_vec[j], lambda i: f_s[i]
-            )
+            # Row k of recycle_load_eqn: X_k - sum_{j>=k} B_kj C_j X_j = F_k.
+            matrix = numpy.eye(len(intervals)) - numpy.triu(
+                crushing_data.breakage[s]
+            ) * numpy.array(c_vec)
+            x = solve_upper_triangular(matrix, feed_rows[s], intervals).tolist()
             row = _close_finest([(1.0 - c_vec[k]) * x[k] for k in intervals], m_s)
             load.update({(s, k): x[k] for k in intervals})
             product.update({(s, k): row[k] for k in intervals})

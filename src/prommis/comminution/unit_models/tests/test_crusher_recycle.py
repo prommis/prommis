@@ -61,16 +61,29 @@ def test_classification_recycle_per_mineral_loads_solved():
     m = flowsheet(edges=EDGES_X)
     cr = crusher(m, bond_work_index=14.0, **x_individual("classification_recycle"))
     fix_feed(cr.properties_in[0], FEED_X)
-    native.CrusherSolidPSDInitializer().initialize(cr)
+    expected = []
     for s, loads, products in (
         ("OreA", [40 / 13, 64 / 13, 128 / 13], [40 / 13, 32 / 13, 32 / 13]),
         ("OreB", [72 / 35, 96 / 35, 128 / 7], [72 / 35, 48 / 35, 32 / 7]),
     ):
         for k in range(3):
-            assert value(cr.recycle_load[0, s, k]) == pytest.approx(loads[k], rel=1e-8)
-            assert value(
-                cr.properties_out[0].flow_mass_sized_comp_size[s, k]
-            ) == pytest.approx(products[k], rel=1e-8)
+            expected.append((cr.recycle_load[0, s, k], loads[k]))
+            expected.append(
+                (cr.properties_out[0].flow_mass_sized_comp_size[s, k], products[k])
+            )
+    init = native.CrusherSolidPSDInitializer()
+    # The seed alone, before any solve can correct it, holds the exact values.
+    seeds = {
+        target.name: proposed
+        for target, proposed in init._calculate_starting_values(
+            cr, cr._crushing_data_from_params()
+        )
+    }
+    for var, exact in expected:
+        assert seeds[var.name] == pytest.approx(exact, rel=1e-12)
+    init.initialize(cr)
+    for var, exact in expected:
+        assert value(var) == pytest.approx(exact, rel=1e-8)
 
 
 @pytest.mark.component

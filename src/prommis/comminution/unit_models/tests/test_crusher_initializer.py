@@ -354,7 +354,11 @@ def test_two_time_studies_recover_the_planted_work_index():
 @pytest.mark.solver
 def test_target_product_p80_changed_after_build_is_used_and_rechecked():
     m = flowsheet()
-    cr = crusher(m, **PATH_CONFIGS["distribution_size_spec"])
+    # A unit name containing "inlet" must not lead the initializer to fix the outlet.
+    m.fs.inlet_crusher = native.CrusherSolidPSD(
+        property_package=m.fs.pp, **PATH_CONFIGS["distribution_size_spec"]
+    )
+    cr = m.fs.inlet_crusher
     fix_feed(cr.properties_in[0], FEED_REF)
     cr.target_product_p80 = 4e-3
     native.CrusherSolidPSDInitializer().initialize(cr)

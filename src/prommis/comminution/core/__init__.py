@@ -5,5 +5,5 @@
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
 """
-Size-mesh and particle size distribution utilities for Unit models for the comminution module.
+Size-mesh and particle size distribution utilities for the comminution module.
 """

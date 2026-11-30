@@ -16,7 +16,7 @@ __author__ = "Daison Yancy Caballero"
 
 import math
 
-# Minimum diagonal magnitude for back substitution and row scaling.
+# Minimum diagonal magnitude for back substitution.
 DIAGONAL_TOL = 1e-8
 
 

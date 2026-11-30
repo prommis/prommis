@@ -40,14 +40,15 @@ Method: ``tabular``
 -------------------
 
 Give the product fractions with ``tabular_psd``. The crusher multiplies each component's
-total inlet flow by these fractions. The same row applies to every sized solid component. Use
-``tabular_psd_by_comp`` for a different row per component. Give one form, not both.
+total inlet flow by these fractions. The same row applies to every sized solid
+component. Use ``tabular_psd_by_comp`` for a different row per component. Give one form,
+not both.
 
 Each row needs ``N`` nonnegative fractions, finest interval first. Its sum must be
 within ``1e-5`` of one. The unit normalizes it to one as needed. A per-component
-dictionary must name every sized solid component. The initializer checks that each component's
-cumulative product is no coarser than its feed. This method does not use the feed
-fractions to shape the product.
+dictionary must name every sized solid component. The initializer checks that each
+component's cumulative product is no coarser than its feed. This method does not use the
+feed fractions to shape the product.
 
 Method: ``distribution_function``
 ---------------------------------
@@ -76,11 +77,11 @@ Gates-Gaudin-Schuhmann.
 Method: ``selection_breakage``
 ------------------------------
 
-This method solves a mass-based population balance for each sized solid component [2]. It is the
-default product method. For each parent size interval, the selection fraction :math:`S`
-specifies how much mass breaks, from zero to one. The breakage fractions :math:`B` send
-that mass to the same or finer intervals and sum to one for each parent interval. The
-product therefore depends on each component's full feed size distribution.
+This method solves a mass-based population balance for each sized solid component [2].
+It is the default product method. For each parent size interval, the selection fraction
+:math:`S` specifies how much mass breaks, from zero to one. The breakage fractions
+:math:`B` send that mass to the same or finer intervals and sum to one for each parent
+interval. The product therefore depends on each component's full feed size distribution.
 
 **There are two ways to run it:**
 
@@ -124,8 +125,8 @@ Put the function inputs in ``breakage_params``.
 **Different values for each component:**
 
 Use ``selection_params_by_comp`` or ``breakage_params_by_comp`` when components need
-different values. Each dictionary must name every sized solid component. For each function, give
-either its common input or its ``_by_comp`` input, not both.
+different values. Each dictionary must name every sized solid component. For each
+function, give either its common input or its ``_by_comp`` input, not both.
 
 In single-pass mode, the selection parameters may differ by component. ``CSS`` for King
 and ``v`` for Vogel-Peukert are machine settings, so each component must have the same
@@ -136,9 +137,9 @@ Classification Recycle (Whiten Method)
 --------------------------------------
 
 The Whiten circuit [1] uses one classification fraction :math:`C_k` for each size
-interval. The fraction sent back through the crusher is common to all components. The unit
-solves the internal load ``recycle_load[t, s, k]`` and sends the remaining mass to the
-product. It accepts only ``selection_function="whiten"`` with common
+interval. The fraction sent back through the crusher is common to all components. The
+unit solves the internal load ``recycle_load[t, s, k]`` and sends the remaining mass to
+the product. It accepts only ``selection_function="whiten"`` with common
 ``selection_params``. Keep ``n_stress_events=1``.
 
 Power
@@ -214,18 +215,19 @@ Model Structure
 The unit creates the inlet and outlet state blocks, ``properties_in`` and
 ``properties_out``, from the property package. The ``inlet`` and ``outlet`` ports expose
 these states to a flowsheet. The crusher has no control volume. It adds product size
-equations for each sized solid component and constraints that copy the pass-through state
-variables to the outlet. It calculates power from the crushing duty; it has no energy or
-momentum balance.
+equations for each sized solid component and constraints that copy the pass-through
+state variables to the outlet. It calculates power from the crushing duty; it has no
+energy or momentum balance.
 
 Additional Variables and Parameters
 -----------------------------------
 
-The crusher adds the following Pyomo components alongside its inlet and outlet states. It
-creates method-specific components only when their method is active. ``bond_work_index``
-is always present, although pendulum power does not use it. The crushing-data
-``Param`` objects (``tabular_psd``, ``selection``, ``breakage``, ``classification`` and
-``ecs``) are mutable internally; changing them after build is unsupported.
+The crusher adds the following Pyomo components alongside its inlet and outlet states.
+It creates method-specific components only when their method is active.
+``bond_work_index`` is always present, although pendulum power does not use it. The
+crushing-data ``Param`` objects (``tabular_psd``, ``selection``, ``breakage``,
+``classification`` and ``ecs``) are mutable internally; changing them after build is
+unsupported.
 
 ============================= ============= ======================================
 Name                          Units         Description
@@ -261,25 +263,26 @@ Name                          Units         Description
 Additional Constraints
 ----------------------
 
-Every product method conserves each sized solid component separately. The method-specific
-equations determine the outlet flows above the finest interval. The flow in interval 0
-is then the inlet component total minus the outlet flows in all other intervals:
+Every product method conserves each sized solid component separately. The
+method-specific equations determine the outlet flows above the finest interval. The flow
+in interval 0 is then the inlet component total minus the outlet flows in all other
+intervals:
 
 .. math::
 
     m^{out}_{t,s,0}
     = m^{in}_{t,s,total} - \sum_{k=1}^{N-1} m^{out}_{t,s,k}
 
-Here :math:`m^{in}_{t,s,total}` is the inlet flow of component :math:`s`, summed over all
-size intervals at time :math:`t`. This closure also collects any material finer than the
-mesh in interval 0.
+Here :math:`m^{in}_{t,s,total}` is the inlet flow of component :math:`s`, summed over
+all size intervals at time :math:`t`. This closure also collects any material finer than
+the mesh in interval 0.
 
 For ``tabular``, each outlet flow above interval 0 equals the component's inlet total
 multiplied by its specified product fraction. For ``distribution_function``, the unit
 calculates the fractions from the selected cumulative curve, normalizes them over the
-mesh, and applies the same fractions to every component. The distribution's size parameter
-is set by ``target_product_p80`` or determined by fixed ``power[t]`` through the power
-equation.
+mesh, and applies the same fractions to every component. The distribution's size
+parameter is set by ``target_product_p80`` or determined by fixed ``power[t]`` through
+the power equation.
 
 For ``selection_breakage`` with ``recycle="single_pass"``, the flow from parent interval
 :math:`i` is split into an unbroken fraction :math:`1-S_{s,i}` and a broken fraction
@@ -309,9 +312,9 @@ Here :math:`F_{t,s}` is the inlet size-flow vector for component :math:`s` at ti
 :math:`t`, :math:`X_{t,s}` is the internal load, and :math:`Y_{t,s}` is the product
 size-flow vector. :math:`C` is the diagonal matrix of classification fractions.
 
-The tabular method also constrains the cumulative product flow of each component to be at
-least its cumulative inlet flow at every interior size boundary. This prevents a coarser
-product. A distribution specified by ``target_product_p80`` instead checks the
+The tabular method also constrains the cumulative product flow of each component to be
+at least its cumulative inlet flow at every interior size boundary. This prevents a
+coarser product. A distribution specified by ``target_product_p80`` instead checks the
 aggregate sized stream: it accepts a product P80 no greater than the feed P80, or
 product cumulative passing fractions no lower than the feed's at every interior
 boundary.
@@ -904,7 +907,8 @@ class CrusherSolidPSDData(UnitModelBlockData):
                 time, doc="Aggregate sized-solids outlet P80 (package size units)."
             )
             def product_p80(b, t):
-                return b.properties_out[t].percentile_size[P80_PASSING]
+                # Read through .expr: IPOPT can misread a presolved named Expression.
+                return b.properties_out[t].percentile_size[P80_PASSING].expr
 
         self._build_power(time)
 
@@ -1151,8 +1155,10 @@ class CrusherSolidPSDData(UnitModelBlockData):
 
             @self.Constraint(time, doc="Set feed_p80 from the inlet state.")
             def feed_p80_eqn(b, t):
+                # Read through .expr: IPOPT can misread a presolved named Expression.
                 return b.feed_p80[t] == units.convert(
-                    b.properties_in[t].percentile_size[P80_PASSING], to_units=units.m
+                    b.properties_in[t].percentile_size[P80_PASSING].expr,
+                    to_units=units.m,
                 )
 
             # With positive sized feed, the power equation prevents analytic
@@ -1404,11 +1410,12 @@ class CrusherSolidPSDData(UnitModelBlockData):
                 product_units = units.get_units(b.product_p80[t])
             else:
                 product_units = size_units
+            # Read through .expr: IPOPT can misread a presolved named Expression.
             e_raw = specific_energy(
                 b.config.power_law,
                 b.bond_work_index,
-                microns(b.product_p80[t], product_units),
-                microns(inlet.percentile_size[P80_PASSING], size_units),
+                microns(b.product_p80[t].expr, product_units),
+                microns(inlet.percentile_size[P80_PASSING].expr, size_units),
                 sizes_are_microns=True,
             )
             e_spec = (

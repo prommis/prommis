@@ -77,6 +77,7 @@ from prommis.uky.costing.ree_plant_capcost import QGESSCosting
 from prommis.nanofiltration.membrane_cascade_flowsheet.solute_property import (
     SoluteParameters,
 )
+from prommis.nanofiltration.membrane_cascade_flowsheet.multistart_solve import MultistartSolve
 
 
 class DiafiltrationModel:
@@ -1380,7 +1381,6 @@ class DiafiltrationModel:
             }
 
             # retentate raw materials
-            # TODO: add proper cost values
             # assumes 1:1 stoichiometry of (NH4)2C2O4:CoC2O4
             molar_mass_cobalt_oxalate = 0.147  # kg/mol
             molar_mass_ammonium_oxalate = 0.124  # kg/mol
@@ -1540,7 +1540,7 @@ class DiafiltrationModel:
             m.prec_co_obj.deactivate()
             m.prec_li_obj.deactivate()
 
-        # TODO This looks fishy. Could potentially cause a bug.
+        # Deactivate unused constraints.
         m.co_lb.deactivate()
         m.li_lb.deactivate()
         m.purity_co_lb.deactivate()
@@ -1697,7 +1697,6 @@ class DiafiltrationModel:
                 == mult.period[t-1].fs.diafiltrate_pump.costing.install_inlet_vol_flow
         mult.diafiltrate_pump_linking = Constraint(mult.T, rule=link_diafiltrate_pump_rule)
 
-    # TODO: This should be redone with the NPV objective
     def add_multiperiod_objectives(self, mult, npv=False):
         """Add Co/Li objective functions."""
         # add multiperiod costing objective
@@ -1736,7 +1735,7 @@ class DiafiltrationModel:
 
             @mult.Constraint()
             def multiperiod_tac_constraint(b):
-                return (b.tac == b.period[1].fs.costing.total_capital_cost*b.period[1].fs.costing.factor_capital_annualization
+                return (b.tac * units.USD_2021 / units.a == b.period[1].fs.costing.total_capital_cost*b.period[1].fs.costing.factor_capital_annualization
                         + sum(
                             b.period[t].fs.costing.total_operating_cost
                             for t in mult.period

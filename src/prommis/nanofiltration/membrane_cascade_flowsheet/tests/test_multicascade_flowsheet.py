@@ -400,42 +400,42 @@ class TestMultiCascadeFlowsheet(object):
         # precipitator solid outlets
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Li"].solid.flow_vol[0]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(56.0, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Li"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(65.011, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Co"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(2.077, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Fe"]
-        )  # TODO: fill in expected value
+        )  
 
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Co"].solid.flow_vol[0]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(1.594, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Li"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(454.999, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Co"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(1.152, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Fe"]
-        )  # TODO: fill in expected value
+        )  
 
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Fe"].solid.flow_vol[0]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(0.033, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Li"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(19.091, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Co"]
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(35.0, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Fe"]
-        )  # TODO: fill in expected value
+        )  
 
         # recovery lower bounds satisfied
         assert (
@@ -454,15 +454,15 @@ class TestMultiCascadeFlowsheet(object):
         # membrane lengths
         assert pytest.approx(329.320, abs=1e-3) == value(
             m.fs.c1.period[1].fs.stage[1].length
-        )  # TODO: fill in expected value
+        )  
         assert pytest.approx(877.489, abs=1e-3) == value(
             m.fs.c2.period[1].fs.stage[1].length
-        )  # TODO: fill in expected value
+        )  
 
         # overall objective
         assert pytest.approx(427065.182, abs=1e-3) == value(
             m.overall_cost_objective
-        )  # TODO: fill in expected value
+        )  
 
         # flows all greater than or equal to 0
         for i in m.component_data_objects(Var):

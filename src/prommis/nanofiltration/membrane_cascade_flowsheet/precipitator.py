@@ -86,14 +86,16 @@ class SplitterData(SeparatorData):
     def add_precipitator_constraints(self):
         """
         Add Precipitator constraints.
+        The precipitator model involves a yield-based, pre-precipitation concentration step
+        (e.g., reverse osmosis) that facilitates recycling solvent back into the
+        membrane cascade without precipitation reagents.
+        This is followed by a yield-based precipitation step.
 
-        1. recycle flow contains all water and dilute solutes
-        2. split fraction
+        1. bypass flow sent directly back to as recycled diafiltrate
+        2. yield-based reverse osmosis concentration step
+        3. yield-based precipitation step
         """
         # precipitator yield variables
-        # solutes = [i for i in self.mixed_state.component_list
-        #            if i != 'solvent']
-        # or include generalization for some water in precipitate
         solutes = self.mixed_state.component_list
         self.yields = Var(solutes, self.outlet_idx, bounds=(0, 1))
 
@@ -103,8 +105,10 @@ class SplitterData(SeparatorData):
         bypass_flows = ["bypass", "ro"]
         self.split_inlet = Var(bypass_flows, bounds=(0, 1))
         self.split_inlet_flows = Var(solutes, bypass_flows)
-
-        # also adding concentration upper bounds
+        
+        #####
+        # add concentration upper bounds
+        #####
         @self.Constraint(solutes, bypass_flows)
         def conc_limits(b, sol, loc):
             if sol == "Li":
@@ -117,20 +121,7 @@ class SplitterData(SeparatorData):
                 conc_ub * b.split_inlet_flows["solvent", loc]
                 >= b.split_inlet_flows["solvent", loc]
             )
-        # minimum flow for RO membrane elements
-        # 1.4 m^3/h minimum flow for 6 tubes with .14 recovery
-        self.ro_tubes = Var(initialize=6, bounds=(1,6))
-        # self.ro_tubes.fix()
-        self.max_rec_per_tube = Param(initialize=0.14, mutable=True)
-        self.min_flow_per_tube = Param(initialize=1.4, mutable=True)
-
-        @self.Constraint(doc="minimum flow for RO membrane element")
-        def ro_inlet_solvent_lb(b):
-            return (
-                self.split_inlet_flows["solvent", "ro"]
-                >= self.min_flow_per_tube/((1-self.max_rec_per_tube)**(self.ro_tubes-1))
-            )   # m^3/h
-
+        
         # set initial bypass to 0
         self.split_inlet["bypass"].fix(1e-8)
 
@@ -158,8 +149,23 @@ class SplitterData(SeparatorData):
         #####
         # Reverse osmosis
         #####
-        # set 50% of solvent to go to recycle
-        # self.yields["solvent", "recycle"].fix(0.5)
+        # minimum flow for RO membrane elements
+        #
+        # assume tubes with .14 recovery
+        # (https://www.lenntech.com/Data-sheets/Filmtec-Membrane-Design-Guidlines-L.pdf)
+        #
+        # assume up to 6 tubes typically used in a stage
+        # (https://www.dupont.com/content/dam/water/amer/us/en/water/public/documents/en/RO-NF-FilmTec-Manual-45-D01504-en.pdf)
+        self.ro_tubes = Var(initialize=6, bounds=(1,6))
+        self.max_rec_per_tube = Param(initialize=0.14, mutable=True)
+        self.min_flow_per_tube = Param(initialize=1.4, mutable=True)
+
+        @self.Constraint(doc="minimum flow for RO membrane element")
+        def ro_inlet_solvent_lb(b):
+            return (
+                self.split_inlet_flows["solvent", "ro"]
+                >= self.min_flow_per_tube/((1-self.max_rec_per_tube)**(self.ro_tubes-1))
+            )   # m^3/h
 
         # solvent recovery constraint
         @self.Constraint(doc="solvent recovery as a function of RO membrane tubes")
@@ -175,7 +181,7 @@ class SplitterData(SeparatorData):
         for sol in solutes:
             self.yields[sol, "recycle"].fix(1e-8)
 
-        # fix number of tubes to 1
+        # fix number of tubes to 1 for initialization
         self.ro_tubes.fix(1)
         self.yields["solvent", "recycle"].unfix()
 

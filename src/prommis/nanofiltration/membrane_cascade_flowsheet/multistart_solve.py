@@ -1,15 +1,15 @@
 """A multistart solver for better locally optimal solutions."""
 
-from typing import Tuple
-from pyomo.common.config import (
-    ConfigDict,
-)
-from pyomo.opt import SolverFactory, SolverStatus
-from pyomo.opt import TerminationCondition
-from pyomo.environ import value, Var, Objective
-from idaes.core.util.model_statistics import degrees_of_freedom
-import numpy as np
 import multiprocessing as mp
+from typing import Tuple
+
+from pyomo.common.config import ConfigDict
+from pyomo.environ import Objective, Var, value
+from pyomo.opt import SolverFactory, SolverStatus, TerminationCondition
+
+from idaes.core.util.model_statistics import degrees_of_freedom
+
+import numpy as np
 
 _author_ = "Jason L Yao"
 
@@ -23,8 +23,11 @@ def load_sol(model, sol):
         model.find_component(key).set_value(val)
     return model
 
-@SolverFactory.register('multistart_solve',
-                        doc='Customized solver for finding better locally optimal solutions.')
+
+@SolverFactory.register(
+    "multistart_solve",
+    doc="Customized solver for finding better locally optimal solutions.",
+)
 class MultistartSolve(object):
     """
     Custom solver for debugging.
@@ -32,7 +35,7 @@ class MultistartSolve(object):
     The outline for this class was provided by John Siirola in
     https://stackoverflow.com/questions/74179391/custom-python-solver-for-pyomo
 
-    This class wraps any provided exisiting solver and adds
+    This class wraps any provided existing solver and adds
     additional exporting utility to the `solve` function for debugging.
     """
 
@@ -71,7 +74,7 @@ class MultistartSolve(object):
     @multiperiod.setter
     def multiperiod(self, val):
         """Set the multiperiod config."""
-        self._multiperiod = val 
+        self._multiperiod = val
 
     @property
     def max_sense(self):
@@ -81,8 +84,7 @@ class MultistartSolve(object):
     @max_sense.setter
     def max_sense(self, val):
         """Set the minmax config."""
-        self._max_sense = val 
-
+        self._max_sense = val
 
     @property
     def dsolver(self):
@@ -101,15 +103,15 @@ class MultistartSolve(object):
     def solve(self, model, **kwds):
         """Solve method for debugging use."""
         saved_model = model
-        
+
         # set the solver
         solver = self._subsolver
 
         # NOTE preprocessing/initialization/etc. steps here
-        presolver = SolverFactory('gams:conopt')
+        presolver = SolverFactory("gams:conopt")
         presolver.options["add_options"] = [
             "GAMS_MODEL.optfile = 1;",
-            "$onecho > conopt.opt", 
+            "$onecho > conopt.opt",
             # Add solver options here:
             "ResLim = 1;",
             "$offecho",
@@ -118,8 +120,10 @@ class MultistartSolve(object):
         # NT = len(model.fs.tubes)
         # mix = self._mix
         solver_status = {SolverStatus.ok}
-        termination_condition = {TerminationCondition.optimal,
-                                TerminationCondition.locallyOptimal}
+        termination_condition = {
+            TerminationCondition.optimal,
+            TerminationCondition.locallyOptimal,
+        }
 
         # flows to fix for different initial points
         if self._multiperiod:
@@ -171,45 +175,56 @@ class MultistartSolve(object):
         for i in init_flows:
             # TODO: Could parallelize solving each starting point
             model = saved_model.clone()
-            print(f'Fixing flow for {i}')
+            print(f"Fixing flow for {i}")
             model.find_component(i).fix(0.95)
             try:
                 res = presolver.solve(model, tee=False)
                 if (res.solver.status in solver_status) and (
-                        res.solver.termination_condition in termination_condition):
+                    res.solver.termination_condition in termination_condition
+                ):
                     print(res.solver.status)
                     print(res.solver.termination_condition)
                     # mod_res = utils.report_values(m)
                     # utils.visualize_flows(NS, NT, conf=mix, model=mod_res, savefig=True, fname=f'./multistart{i}_start.png')
                 else:
-                    print('Failed to find optimal solution during presolve. Continuing to next step.')
+                    print(
+                        "Failed to find optimal solution during presolve. Continuing to next step."
+                    )
             except:
-                print('Failed to find optimal solution during presolve. Continuing to next step.')
+                print(
+                    "Failed to find optimal solution during presolve. Continuing to next step."
+                )
             model.find_component(i).unfix()
             try:
                 res = presolver.solve(model, tee=False)
                 if (res.solver.status in solver_status) and (
-                        res.solver.termination_condition in termination_condition):
+                    res.solver.termination_condition in termination_condition
+                ):
                     print(res.solver.status)
                     print(res.solver.termination_condition)
                     # utils.report_cost(m)
                     # mod_res = utils.report_values(m)
                     # utils.visualize_flows(NS, NT, conf=mix, model=mod_res, savefig=True, fname=f'./multistart{i}_final.png')
-                    model_objectives = [obj for obj in model.component_data_objects(Objective, active=True)]
+                    model_objectives = [
+                        obj
+                        for obj in model.component_data_objects(Objective, active=True)
+                    ]
                 else:
-                    print('Failed to find optimal solution during presolve. Continuing to next step.')
+                    print(
+                        "Failed to find optimal solution during presolve. Continuing to next step."
+                    )
                     model_objectives = [1e12]
             except:
-                print('Failed to find optimal solution during presolve. Continuing to next step.')
+                print(
+                    "Failed to find optimal solution during presolve. Continuing to next step."
+                )
                 model_objectives = [1e12]
-
 
             # make sure only one objective is active
             assert len(model_objectives) == 1
             objs[i] = value(model_objectives[0])
             solns[i] = {
-                var.name: value(var)
-                for var in model.component_data_objects(Var)
+                var.name: value(var) for var in model.component_data_objects(Var)
             }
             all_res[i] = res
         max_idx = np.argmax(list(objs.values()))
@@ -224,14 +239,13 @@ class MultistartSolve(object):
         else:
             load_sol(model, list(solns.values())[min_idx])
             results = list(all_res.values())[min_idx]
-        
-        return results
 
+        return results
 
     def check_subsolver(self):
         """Check if subsolver exists."""
         if self._subsolver is None:
-            raise TypeError('Solver has not been specified.')
+            raise TypeError("Solver has not been specified.")
 
     def available(self, exception_flag=True) -> bool:
         """Check if subsolver is available."""

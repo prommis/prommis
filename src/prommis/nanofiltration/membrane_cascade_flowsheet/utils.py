@@ -244,23 +244,33 @@ def report_values(m, prec=True):
             pyo.value(m.fs.precipitator["permeate"].volume),
         ]
         print("\nconc. step recycle")
-        data["conc step recycle"] = [pyo.value(m.fs.precipitator["retentate"].yields["solvent", "recycle"]), pyo.value(m.fs.precipitator["permeate"].yields["solvent", "recycle"])]
+        data["conc step recycle"] = [
+            pyo.value(m.fs.precipitator["retentate"].yields["solvent", "recycle"]),
+            pyo.value(m.fs.precipitator["permeate"].yields["solvent", "recycle"]),
+        ]
         m.fs.precipitator["retentate"].yields["solvent", "recycle"].pprint()
         m.fs.precipitator["permeate"].yields["solvent", "recycle"].pprint()
         print("\nbypass recycle")
-        data["bypass recycle"] = [pyo.value(m.fs.precipitator["retentate"].split_inlet["bypass"]), pyo.value(m.fs.precipitator["permeate"].split_inlet["bypass"])]
+        data["bypass recycle"] = [
+            pyo.value(m.fs.precipitator["retentate"].split_inlet["bypass"]),
+            pyo.value(m.fs.precipitator["permeate"].split_inlet["bypass"]),
+        ]
         m.fs.precipitator["retentate"].split_inlet["bypass"].pprint()
         m.fs.precipitator["permeate"].split_inlet["bypass"].pprint()
         print("\npump power (kW)")
-        data["pump power"] = [pyo.value(m.fs.diafiltrate_pump.costing.pump_power)/8766]
-        print(pyo.value(m.fs.diafiltrate_pump.costing.pump_power)/8766)
+        data["pump power"] = [
+            pyo.value(m.fs.diafiltrate_pump.costing.pump_power) / 8766
+        ]
+        print(pyo.value(m.fs.diafiltrate_pump.costing.pump_power) / 8766)
         print("\ncost")
         data["cost"] = [pyo.value(m.cost_objective)]
         print(pyo.value(m.cost_objective))
     return data
 
 
-def visualize_flows(num_boxes, num_sub_boxes, num_sol, conf="stage", model=None, savefig=False):
+def visualize_flows(
+    num_boxes, num_sub_boxes, num_sol, conf="stage", model=None, savefig=False
+):
     """Plot flowsheet of diafiltration system."""
     # Parameters for the boxes
     box_size = 1  # Size of each box (width and height)

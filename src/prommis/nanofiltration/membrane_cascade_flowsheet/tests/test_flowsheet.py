@@ -186,9 +186,7 @@ class TestFlowsheet(object):
 
                 if mix == "tube":
                     # DOF = 3*NS*NT + NS - NT
-                    assert (
-                        degrees_of_freedom(m) == 3 * stages * tubes + stages - tubes
-                    )
+                    assert degrees_of_freedom(m) == 3 * stages * tubes + stages - tubes
                 if mix == "stage":
                     # DOF = NS*(NT + 3) - 1
                     assert degrees_of_freedom(m) == stages * (tubes + 3) - 1
@@ -431,7 +429,9 @@ class TestFlowsheet(object):
             ) == pytest.approx(
                 value(
                     m.fs.precipitator["permeate"].solid_state[0].flow_mass_solute[sol]
-                    + m.fs.precipitator["permeate"].downstream_state[0].flow_mass_solute[sol]
+                    + m.fs.precipitator["permeate"]
+                    .downstream_state[0]
+                    .flow_mass_solute[sol]
                     + m.fs.precipitator["retentate"]
                     .solid_state[0]
                     .flow_mass_solute[sol]
@@ -919,5 +919,3 @@ class TestFlowsheetCosting(object):
 
         for model_result, test_val in test_dict.values():
             assert pytest.approx(test_val, rel=1e-4) == value(model_result)
-
-    

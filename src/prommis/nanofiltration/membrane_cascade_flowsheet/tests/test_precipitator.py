@@ -185,7 +185,9 @@ class TestPrecip(object):
             precip.fs.unit.solid.flow_mass_solute[0, "Li"]
         )
         # downstream outlet
-        assert pytest.approx(86, abs=1e-6) == value(precip.fs.unit.downstream.flow_vol[0])
+        assert pytest.approx(86, abs=1e-6) == value(
+            precip.fs.unit.downstream.flow_vol[0]
+        )
         assert pytest.approx(95.05, abs=1e-3) == value(
             precip.fs.unit.downstream.flow_mass_solute[0, "Co"]
         )
@@ -202,7 +204,13 @@ class TestPrecip(object):
         assert value(
             precip.fs.unit.inlet.flow_vol[0] * precip.fs.properties.dens_H2O
         ) == pytest.approx(
-            value((precip.fs.unit.recycle.flow_vol[0] + precip.fs.unit.downstream.flow_vol[0]) * precip.fs.properties.dens_H2O),
+            value(
+                (
+                    precip.fs.unit.recycle.flow_vol[0]
+                    + precip.fs.unit.downstream.flow_vol[0]
+                )
+                * precip.fs.properties.dens_H2O
+            ),
             rel=1e-6,
             abs=1e-6,
         )

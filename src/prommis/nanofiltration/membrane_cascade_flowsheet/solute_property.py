@@ -44,7 +44,9 @@ class SoluteStateBlock1Data(StateBlockData):
         """Construct model variables/expressions/constraints."""
         super().build()
 
-        self.flow_vol = Var(units=units.m**3 / units.hour, initialize=1e-8, bounds=(1e-8, None))
+        self.flow_vol = Var(
+            units=units.m**3 / units.hour, initialize=1e-8, bounds=(1e-8, None)
+        )
 
         # remove solvent from component list
         solutes = [i for i in self.component_list if i != "solvent"]

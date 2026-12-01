@@ -5,30 +5,24 @@
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
 import re
-import pytest
 
 from pyomo.environ import (
-    SolverFactory,
     ConcreteModel,
     Constraint,
     Objective,
     Param,
     Set,
+    SolverFactory,
     TransformationFactory,
     Var,
     assert_optimal_termination,
-    value,
     units,
+    value,
 )
 from pyomo.network import Arc
 from pyomo.util.check_units import assert_units_consistent
 
-from idaes.core import (
-    FlowsheetBlock,
-    MaterialBalanceType,
-    MomentumBalanceType,
-)
-from prommis.nanofiltration.membrane_cascade_flowsheet.multistart_solve import MultistartSolve
+from idaes.core import FlowsheetBlock, MaterialBalanceType, MomentumBalanceType
 from idaes.core.util.model_diagnostics import DiagnosticsToolbox
 from idaes.core.util.model_statistics import degrees_of_freedom
 from idaes.models.unit_models import (
@@ -36,11 +30,16 @@ from idaes.models.unit_models import (
     Mixer,
     MixingType,
     MomentumMixingType,
-    Separator as Splitter,
 )
+from idaes.models.unit_models import Separator as Splitter
+
+import pytest
 
 from prommis.nanofiltration.membrane_cascade_flowsheet.diafiltration_flowsheet_model import (
     DiafiltrationModel,
+)
+from prommis.nanofiltration.membrane_cascade_flowsheet.multistart_solve import (
+    MultistartSolve,
 )
 from prommis.nanofiltration.membrane_cascade_flowsheet.precipitator import Precipitator
 from prommis.nanofiltration.membrane_cascade_flowsheet.solute_property import (
@@ -388,7 +387,9 @@ class TestMultiCascadeFlowsheet(object):
     def test_numerical_issues(self, solved_model):
         m, _ = solved_model
         dt = DiagnosticsToolbox(model=m)
-        with pytest.raises(AssertionError, match=re.escape("Numerical issues found (2).")):
+        with pytest.raises(
+            AssertionError, match=re.escape("Numerical issues found (2).")
+        ):
             dt.assert_no_numerical_warnings()
 
     @pytest.mark.solver
@@ -400,42 +401,42 @@ class TestMultiCascadeFlowsheet(object):
         # precipitator solid outlets
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Li"].solid.flow_vol[0]
-        )  
+        )
         assert pytest.approx(56.0, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Li"]
-        )  
+        )
         assert pytest.approx(65.011, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Co"]
-        )  
+        )
         assert pytest.approx(2.077, abs=1e-3) == value(
             m.fs.precipitator["Li"].solid.flow_mass_solute[0, "Fe"]
-        )  
+        )
 
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Co"].solid.flow_vol[0]
-        )  
+        )
         assert pytest.approx(1.594, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Li"]
-        )  
+        )
         assert pytest.approx(454.999, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Co"]
-        )  
+        )
         assert pytest.approx(1.152, abs=1e-3) == value(
             m.fs.precipitator["Co"].solid.flow_mass_solute[0, "Fe"]
-        )  
+        )
 
         assert pytest.approx(0.0, abs=1e-6) == value(
             m.fs.precipitator["Fe"].solid.flow_vol[0]
-        )  
+        )
         assert pytest.approx(0.033, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Li"]
-        )  
+        )
         assert pytest.approx(19.091, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Co"]
-        )  
+        )
         assert pytest.approx(35.0, abs=1e-3) == value(
             m.fs.precipitator["Fe"].solid.flow_mass_solute[0, "Fe"]
-        )  
+        )
 
         # recovery lower bounds satisfied
         assert (
@@ -454,15 +455,13 @@ class TestMultiCascadeFlowsheet(object):
         # membrane lengths
         assert pytest.approx(329.320, abs=1e-3) == value(
             m.fs.c1.period[1].fs.stage[1].length
-        )  
+        )
         assert pytest.approx(877.489, abs=1e-3) == value(
             m.fs.c2.period[1].fs.stage[1].length
-        )  
+        )
 
         # overall objective
-        assert pytest.approx(427065.182, abs=1e-3) == value(
-            m.overall_cost_objective
-        )  
+        assert pytest.approx(427065.182, abs=1e-3) == value(m.overall_cost_objective)
 
         # flows all greater than or equal to 0
         for i in m.component_data_objects(Var):
@@ -495,9 +494,7 @@ class TestMultiCascadeFlowsheet(object):
         # overall solute mass balances
         for sol in solutes:
             assert value(
-                m.fs.c1.period[1]
-                .fs.split_feed.mixed_state[0]
-                .flow_mass_solute[sol]
+                m.fs.c1.period[1].fs.split_feed.mixed_state[0].flow_mass_solute[sol]
             ) == pytest.approx(
                 value(
                     sum(

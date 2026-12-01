@@ -105,7 +105,7 @@ class SplitterData(SeparatorData):
         bypass_flows = ["bypass", "ro"]
         self.split_inlet = Var(bypass_flows, initialize=0, bounds=(0, 1))
         self.split_inlet_flows = Var(solutes, bypass_flows, initialize=0)
-        
+
         #####
         # add concentration upper bounds
         #####
@@ -121,7 +121,7 @@ class SplitterData(SeparatorData):
                 conc_ub * b.split_inlet_flows["solvent", loc] * units.m**3 / units.hour
                 >= b.split_inlet_flows[sol, loc] * units.kg / units.hour
             )
-        
+
         # set initial bypass to 0
         self.split_inlet["bypass"].fix(1e-8)
 
@@ -156,16 +156,15 @@ class SplitterData(SeparatorData):
         #
         # assume up to 6 tubes typically used in a stage
         # (https://www.dupont.com/content/dam/water/amer/us/en/water/public/documents/en/RO-NF-FilmTec-Manual-45-D01504-en.pdf)
-        self.ro_tubes = Var(initialize=6, bounds=(1,6))
+        self.ro_tubes = Var(initialize=6, bounds=(1, 6))
         self.max_rec_per_tube = Param(initialize=0.14, mutable=True)
         self.min_flow_per_tube = Param(initialize=1.4, mutable=True)
 
         @self.Constraint(doc="minimum flow for RO membrane element")
         def ro_inlet_solvent_lb(b):
-            return (
-                self.split_inlet_flows["solvent", "ro"]
-                >= self.min_flow_per_tube/((1-self.max_rec_per_tube)**(self.ro_tubes-1))
-            )   # m^3/h
+            return self.split_inlet_flows["solvent", "ro"] >= self.min_flow_per_tube / (
+                (1 - self.max_rec_per_tube) ** (self.ro_tubes - 1)
+            )  # m^3/h
 
         # solvent recovery constraint
         @self.Constraint(doc="solvent recovery as a function of RO membrane tubes")
@@ -174,7 +173,7 @@ class SplitterData(SeparatorData):
                 # log(1 - self.yields["solvent", "recycle"])
                 # == log(1-self.max_rec_per_tube)*(self.ro_tubes)
                 self.yields["solvent", "recycle"]
-                == 1 - (1-self.max_rec_per_tube)**(self.ro_tubes)
+                == 1 - (1 - self.max_rec_per_tube) ** (self.ro_tubes)
             )
 
         # set solute recycle outlet to be 0
@@ -207,24 +206,38 @@ class SplitterData(SeparatorData):
             if sol == "solvent":
                 if o == "recycle":
                     return (
-                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"] * units.m**3 / units.hour
-                        + b.split_inlet_flows["solvent", "bypass"] * units.m**3 / units.hour
+                        b.yields[sol, o]
+                        * b.split_inlet_flows["solvent", "ro"]
+                        * units.m**3
+                        / units.hour
+                        + b.split_inlet_flows["solvent", "bypass"]
+                        * units.m**3
+                        / units.hour
                         == o_block[t].flow_vol
                     )
                 else:
                     return (
-                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"] * units.m**3 / units.hour
+                        b.yields[sol, o]
+                        * b.split_inlet_flows["solvent", "ro"]
+                        * units.m**3
+                        / units.hour
                         == o_block[t].flow_vol
                     )
             if o == "recycle":
                 return (
-                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"] * units.kg / units.hour
+                    b.yields[sol, o]
+                    * b.split_inlet_flows[sol, "ro"]
+                    * units.kg
+                    / units.hour
                     + b.split_inlet_flows[sol, "bypass"] * units.kg / units.hour
                     == o_block[t].flow_mass_solute[sol]
                 )
             else:
                 return (
-                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"] * units.kg / units.hour
+                    b.yields[sol, o]
+                    * b.split_inlet_flows[sol, "ro"]
+                    * units.kg
+                    / units.hour
                     == o_block[t].flow_mass_solute[sol]
                 )
 

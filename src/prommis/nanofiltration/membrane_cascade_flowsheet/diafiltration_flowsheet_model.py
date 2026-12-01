@@ -13,22 +13,27 @@ from pyomo.core.expr import identify_components
 
 # Pyomo imports
 from pyomo.environ import (
+    Block,
     ConcreteModel,
     Constraint,
+    Expression,
     Objective,
     Param,
     RangeSet,
     Set,
+    SolverFactory,
     Suffix,
     TransformationFactory,
     Var,
+    assert_optimal_termination,
     maximize,
-    units,
-    value,
+    minimize,
 )
+from pyomo.environ import units
+from pyomo.environ import units as pyunits
+from pyomo.environ import value
 from pyomo.network import Arc
 
-# other imports
 import idaes.logger as idaeslog
 from idaes.core import (
     FlowsheetBlock,
@@ -38,10 +43,12 @@ from idaes.core import (
     UnitModelCostingBlock,
 )
 from idaes.core.util.initialization import propagate_state
-from idaes.core.util.scaling import constraint_autoscale_large_jac
+
+# other imports
+from idaes.core.util.model_statistics import report_statistics
 
 # IDAES imports
-from idaes.core.util.scaling import set_scaling_factor
+from idaes.core.util.scaling import constraint_autoscale_large_jac, set_scaling_factor
 from idaes.models.unit_models import (
     EnergySplittingType,
     Mixer,
@@ -59,13 +66,20 @@ from prommis.nanofiltration.costing.diafiltration_cost_model import (
     DiafiltrationCosting,
     DiafiltrationCostingData,
 )
+from prommis.nanofiltration.membrane_cascade_flowsheet import utils
 from prommis.nanofiltration.membrane_cascade_flowsheet.membrane import Membrane
+from prommis.nanofiltration.membrane_cascade_flowsheet.multistart_solve import (
+    MultistartSolve,
+)
 from prommis.nanofiltration.membrane_cascade_flowsheet.precipitator import Precipitator
 
 # Custom imports
 from prommis.nanofiltration.membrane_cascade_flowsheet.solute_property import (
     SoluteParameters,
 )
+
+# QGESS costing
+from prommis.uky.costing.ree_plant_capcost import QGESSCosting
 
 
 class DiafiltrationModel:
@@ -146,19 +160,145 @@ class DiafiltrationModel:
         self.add_diafiltrate(m)
         self.add_isotropic_stage_length(m)
         self.add_objectives(m)
+        self.mix_products(m)
 
         if self.precipitate:
-            self.mix_products(m)
             self.add_precipitators(m)
             self.connect_diafiltrate(m)
             self.precipitate_objectives(m)
 
         # set LB of all units outside of membranes to 0
-        for i in m.component_data_objects(Var):
-            if i.lb == 1e-8 and "stage" not in i.name:
+        #        for i in m.component_data_objects(Var):
+        #            # if i.lb == 1e-8 and "stage" not in i.name:
+        #            #     i.setlb(0)
+        #            if "LN" not in i.name:
+        #                i.setlb(0)
+        #            # if 'fraction' in i.name:
+        #            #     i.setub(1)
+
+        # # set bounds
+        for i in m.component_data_objects(Var, active=True):
+            if (
+                "flow_vol" in i.name
+                or "mass_solute" in i.name
+                or "material_transfer_term" in i.name
+            ):
                 i.setlb(0)
+                i.setub(3.5e8)
+
+        # for i in m.fs.component_data_objects(Var):
+        #     if "split_fraction" in i.name:
+        #         i.setub(1)
 
         return m
+
+    def build_full_flowsheet(self, mixing, LiLB, CoLB, periods):
+        """Build the full flowsheet with costing and multiperiod setup."""
+        # m = self.build_flowsheet(mixing=mixing)
+        # self.initialize(m, mixing=mixing, precipitate=True)
+        # self.unfix_dof(m, mixing=mixing, precipitate=True)
+        # m.fs.precipitator['retentate'].volume.unfix()
+        # m.fs.precipitator['permeate'].volume.unfix()
+        # m.fs.precipitator['retentate'].yields['solvent', 'recycle'].unfix()
+        # m.fs.precipitator['permeate'].yields['solvent', 'recycle'].unfix()
+        # m.fs.precipitator['retentate'].split_inlet['bypass'].unfix()
+        # m.fs.precipitator['permeate'].split_inlet['bypass'].unfix()
+        # m.fs.split_diafiltrate.inlet.flow_vol.setub(2000)
+
+        # model initialization
+        m = self.build_flowsheet(mixing=mixing)
+        self.initialize(m, mixing=mixing, precipitate=self.precipitate)
+
+        self.unfix_dof(m, mixing=mixing, precipitate=self.precipitate)
+        m.fs.split_diafiltrate.inlet.flow_vol.setub(3000)
+        m.fs.split_diafiltrate.inlet.flow_vol.setlb(1e-6)
+        report_statistics(m)
+
+        # import pdb; pdb.set_trace()
+
+        # create single period for initialization
+        m_single = self.create_multiperiod(m, 1)
+        m_single.R = LiLB
+        m_single.Rco = CoLB
+        report_statistics(m_single)
+
+        # create multiperiod costing
+        m = self.create_multiperiod(m, periods)
+        m.R = LiLB
+        m.Rco = CoLB
+        #        for t in m.period:
+        #            for var in m.period[t].fs.costing.component_data_objects(Var):
+        #                var.setlb(0)
+        report_statistics(m)
+
+        # initialize
+        # solve with only one period first
+        solver = SolverFactory("multistart_solve")
+        solver.mix = mixing
+        solver.multiperiod = True
+        # solver.max_sense = True
+        solver.dsolver = "gams:conopt"
+
+        result = solver.solve(m_single, tee=False)
+        # result = solver.solve(m_single, tee=True)
+        assert_optimal_termination(result)
+
+        # dt = DiagnosticsToolbox(m)
+        # some flows are at their bounds of zero
+        # dt.report_numerical_issues()
+
+        # Verify the feed pump operating pressure workaround is valid
+        # assume this additional cost is less than half a cent
+        if (
+            value(m_single.period[1].fs.feed_pump.costing.variable_operating_cost)
+            >= 0.005
+        ):
+            raise ValueError(
+                "The variable  operating cost of the feed pump as calculated in the feed"
+                "pump costing block is not negligible. This operating cost is already"
+                "accounted for via the membrane's pressure drop specific energy consumption."
+            )
+
+        # NOTE These percent recoveries are for precipitators
+        if self.precipitate:
+            m_single.period[1].prec_perc_co.display()
+            m_single.period[1].prec_perc_li.display()
+
+        # m.fs.costing.total_annualized_cost.display()
+
+        # Print all relevant flow information
+        vals = utils.report_values(m_single.period[1], prec=self.precipitate)
+        # utils.visualize_flows(
+        #     num_boxes=self.ns, num_sub_boxes=self.ns, conf=mixing, model=vals
+        # )
+
+        # copy single period solution
+        for var in m_single.component_data_objects(Var):
+            m.find_component(var.name).set_value(value(var))
+
+        # for t in m.period:
+        #     # assuming that ordering in each model/block is the same...
+        #     for var1 in m_single.period[1].component_data_objects(Var):
+        #         for var2 in m.period[t].component_data_objects(Var):
+        #             var2.set_value(value(var1))
+
+        return m
+
+    def build_cascade_block(self, mixing, LiLB, CoLB, periods):
+        """Build the full cascade as a block for use in larger flowsheets."""
+        # create full membrane cascade flowsheet
+        m = self.build_full_flowsheet(mixing, LiLB, CoLB, periods)
+
+        # move all values to a block
+        temp_m = m.clone()
+        block = Block()
+        block.transfer_attributes_from(temp_m)
+
+        # deactivate objectives
+        for obj in block.component_data_objects(Objective):
+            obj.deactivate()
+
+        return block
 
     def add_stages(self, m):
         """Add membrane stages."""
@@ -611,7 +751,7 @@ class DiafiltrationModel:
         """Add precipitator units."""
         m.fs.precipitator = Precipitator(
             ["retentate", "permeate"],
-            outlet_list=["solid", "recycle"],
+            outlet_list=["solid", "downstream", "recycle"],
             yields=self.perc_precipitate,
             property_package=m.fs.properties,
             material_balance_type=MaterialBalanceType.componentTotal,
@@ -1088,6 +1228,13 @@ class DiafiltrationModel:
             m.fs.split_diafiltrate.inlet.flow_vol.setub(self.diaf["solvent"])
             m.fs.precipitator["retentate"].volume.unfix()
             m.fs.precipitator["permeate"].volume.unfix()
+            # m.fs.precipitator["retentate"].yields["solvent", "recycle"].fix(0.6)
+            # m.fs.precipitator["permeate"].yields["solvent", "recycle"].fix(0.6)
+            for sol in self.solutes:
+                m.fs.precipitator["retentate"].yields[sol, "recycle"].fix(0.005)
+                m.fs.precipitator["permeate"].yields[sol, "recycle"].fix(0.005)
+            m.fs.precipitator["retentate"].split_inlet["bypass"].unfix()
+            m.fs.precipitator["permeate"].split_inlet["bypass"].unfix()
 
     def model_scaling(self, m):
         """Apply model scaling."""
@@ -1111,11 +1258,34 @@ class DiafiltrationModel:
         atmospheric_pressure,
         operating_pressure,
         simple_costing,
+        npv,
+        years=15,
     ):
         """
         Adds custom costing block to the flowsheet
         """
-        m.fs.costing = DiafiltrationCosting()
+        if npv:
+            m.fs.costing = QGESSCosting(
+                discount_percentage=10,
+                plant_lifetime=years,
+            )
+            # Operation parameters to use later
+            hours_per_shift = 8
+            shifts_per_day = 3
+            operating_days_per_year = 336
+
+            m.fs.annual_operating_hours = Param(
+                initialize=hours_per_shift * shifts_per_day * operating_days_per_year,
+                mutable=True,
+                units=pyunits.hours / pyunits.a,
+            )
+            m.fs.costing.operating_hours_per_year = Param(
+                initialize=m.fs.annual_operating_hours.value,
+                mutable=True,
+                units=pyunits.hours / pyunits.a,
+            )
+        else:
+            m.fs.costing = DiafiltrationCosting()
 
         # Create dummy variables to store the UnitModelCostingBlocks
         # These are needed because the sieving coefficient model does not account for pressure
@@ -1129,9 +1299,9 @@ class DiafiltrationModel:
                 costing_method=DiafiltrationCostingData.cost_membrane_pressure_drop_utility,
                 costing_method_arguments={
                     "water_flux": flux * units.m**3 / units.m**2 / units.h,
-                    "vol_flow_feed": feed["solvent"]
-                    * units.m**3
-                    / units.h,  # cascade feed
+                    "vol_flow_feed": m.fs.split_feed.mixed_state[0].flow_vol,
+                    # * units.m**3
+                    # / units.h,  # cascade feed
                     "vol_flow_perm": sum(
                         m.fs.split_permeate[i].product.flow_vol[0] for i in RangeSet(NS)
                     ),  # cascade permeate
@@ -1144,7 +1314,9 @@ class DiafiltrationModel:
                     "inlet_pressure": atmospheric_pressure * units.kPa,  # 14.7 psia
                     "outlet_pressure": 1e-5  # assume numerically 0 since SEC accounts for feed pump OPEX
                     * units.psi,  # this should make m.fs.feed_pump.costing.variable_operating_cost ~0
-                    "inlet_vol_flow": feed["solvent"] * units.m**3 / units.h,  # feed
+                    "inlet_vol_flow": m.fs.split_feed.mixed_state[
+                        0
+                    ].flow_vol,  # * units.m**3 / units.h,  # feed
                     "simple_costing": simple_costing,
                 },
             )
@@ -1155,7 +1327,9 @@ class DiafiltrationModel:
                 costing_method_arguments={
                     "inlet_pressure": atmospheric_pressure * units.kPa,  # 14.7 psia
                     "outlet_pressure": operating_pressure * units.psi,
-                    "inlet_vol_flow": feed["solvent"] * units.m**3 / units.h,  # feed
+                    "inlet_vol_flow": m.fs.split_feed.mixed_state[
+                        0
+                    ].flow_vol,  # * units.m**3 / units.h,  # feed
                     "simple_costing": simple_costing,
                 },
             )
@@ -1166,10 +1340,13 @@ class DiafiltrationModel:
             costing_method_arguments={
                 "inlet_pressure": atmospheric_pressure * units.kPa,  # 14.7 psia
                 "outlet_pressure": operating_pressure * units.psi,
-                "inlet_vol_flow": diaf["solvent"] * units.m**3 / units.h,  # diafiltrate
+                "inlet_vol_flow": m.fs.split_diafiltrate.mixed_state[
+                    0
+                ].flow_vol,  # * units.m**3 / units.h,  # diafiltrate
                 "simple_costing": simple_costing,
             },
         )
+
         # membrane stage cost blocks
         for n in range(1, NS + 1):
             m.fs.stage[n].costing = UnitModelCostingBlock(
@@ -1183,17 +1360,116 @@ class DiafiltrationModel:
 
         # precipitator cost blocks
         if precipitate:
-            for prod in ["retentate", "permeate"]:
-                m.fs.precipitator[prod].costing = UnitModelCostingBlock(
-                    flowsheet_costing_block=m.fs.costing,
-                    costing_method=DiafiltrationCostingData.cost_precipitator,
-                    costing_method_arguments={
-                        "precip_volume": m.fs.precipitator[prod].volume,
-                        "simple_costing": simple_costing,
-                    },
-                )
+            # prices estimated using sources below:
+            # ammonium oxalate: https://www.zauba.com/export-ammonium%2Boxalate-hs-code.html
+            # oxalic acid: https://businessanalytiq.com/procurementanalytics/index/oxalic-acid-price-index/
+            #              https://www.chemanalyst.com/Pricing-data/oxalic-acid-1556
+            # cobalt oxalate: https://met3dp.sg/advanced-cobalt-oxalatekey-cutting-edge-technologies/
+            # lithium (carbonate) and cobalt: available from various sources like USGS, LME
 
-        m.fs.costing.cost_process()
+            # create price parameters
+            m.fs.soda_ash_price = Param(
+                initialize=0.13, mutable=True, units=units.USD_2021 / units.kg
+            )
+            m.fs.ammonium_oxalate_price = Param(
+                initialize=3.10, mutable=True, units=units.USD_2016 / units.kg
+            )
+            m.fs.lithium_carbonate_price = Param(
+                initialize=10, mutable=True, units=units.USD_2021 / units.kg
+            )
+            m.fs.cobalt_oxalate_price = Param(
+                initialize=40, mutable=True, units=units.USD_2021 / units.kg
+            )
+
+            default_market_prices = {
+                "Na2CO3": m.fs.soda_ash_price,
+                "(NH4)2C2O4": m.fs.ammonium_oxalate_price,
+                "Li2CO3": m.fs.lithium_carbonate_price,
+                "CoC2O4": m.fs.cobalt_oxalate_price,
+            }
+
+            # retentate raw materials
+            # assumes 1:1 stoichiometry of (NH4)2C2O4:CoC2O4
+            molar_mass_cobalt_oxalate = 0.147  # kg/mol
+            molar_mass_ammonium_oxalate = 0.124  # kg/mol
+            retentate_raw_materials = {
+                "(NH4)2C2O4": m.prec_mass_co
+                * molar_mass_ammonium_oxalate
+                / molar_mass_cobalt_oxalate,
+            }
+            m.fs.precipitator["retentate"].costing = UnitModelCostingBlock(
+                flowsheet_costing_block=m.fs.costing,
+                costing_method=DiafiltrationCostingData.cost_precipitator,
+                costing_method_arguments={
+                    "precip_volume": m.fs.precipitator["retentate"].volume,
+                    "membrane_length": m.fs.precipitator["retentate"].ro_tubes,
+                    "membrane_width": 7.9
+                    * units.m**2,  # PRO 4040 data sheet active area per tube
+                    "material_inlet_rates": retentate_raw_materials,
+                    "default_market_prices": default_market_prices,
+                    "simple_costing": simple_costing,
+                },
+            )
+            # permeate raw materials
+            # assumes 1:1 stoichiometry of Na2CO3:Li2CO3
+            molar_mass_lithium_carbonate = 0.0739  # kg/mol
+            molar_mass_soda_ash = 0.106  # kg/mol
+            permeate_raw_materials = {
+                "Na2CO3": m.prec_mass_li
+                * molar_mass_soda_ash
+                / molar_mass_lithium_carbonate,
+            }
+            m.fs.precipitator["permeate"].costing = UnitModelCostingBlock(
+                flowsheet_costing_block=m.fs.costing,
+                costing_method=DiafiltrationCostingData.cost_precipitator,
+                costing_method_arguments={
+                    "precip_volume": m.fs.precipitator["permeate"].volume,
+                    "membrane_length": m.fs.precipitator["permeate"].ro_tubes,
+                    "membrane_width": 7.9
+                    * units.m**2,  # PRO 4040 data sheet active area per tube
+                    "material_inlet_rates": permeate_raw_materials,
+                    "default_market_prices": default_market_prices,
+                    "simple_costing": simple_costing,
+                },
+            )
+
+        if npv:
+            # Define the recovery rate
+            if self.precipitate:
+                Li_product = m.prec_mass_li
+                Co_product = m.prec_mass_co
+            else:
+                Li_product = m.rec_mass_li
+                Co_product = m.rec_mass_co
+
+            m.fs.recovery_rate_per_year = Expression(
+                expr=pyunits.convert(
+                    (Li_product + Co_product) * m.fs.annual_operating_hours,
+                    to_units=pyunits.kg / pyunits.year,
+                )
+            )
+
+            m.fs.costing.build_process_costs(
+                Lang_factor=2,  # includes installation, material, construction
+                labor_types=[],  # labor costs already included in maintenance, admin
+                fixed_OM=True,
+                variable_OM=True,
+                resources=[],  # List of strings of resources.
+                rates=[],  # Resource consumption rate.
+                prices={},  # Resource prices is not considered.
+                recovery_rate_per_year=m.fs.recovery_rate_per_year,
+                pure_product_output_rates={
+                    # 'Li': m.prec_mass_li,
+                    # 'Co': m.prec_mass_co,
+                    "Li2CO3": m.prec_mass_li,
+                    "CoC2O4": m.prec_mass_co,
+                },
+                sale_prices=default_market_prices,
+                CE_index_year="2021",
+                calculate_NPV=True,
+            )
+        else:
+            m.fs.costing.cost_process()
 
     def add_costing_scaling(self, m, NS, simple_costing):
         """
@@ -1248,7 +1524,7 @@ class DiafiltrationModel:
         # Add scaling factors for poorly scaled constraints
         constraint_autoscale_large_jac(m)
 
-    def add_costing_objectives(self, m):
+    def add_costing_objectives(self, m, npv):
         """
         Method to add cost objective to flowsheet for performing optimization
 
@@ -1270,17 +1546,319 @@ class DiafiltrationModel:
         """
         m.co_obj.deactivate()
         m.li_obj.deactivate()
-        m.prec_co_obj.deactivate()
-        m.prec_li_obj.deactivate()
+        if self.precipitate:
+            m.prec_co_obj.deactivate()
+            m.prec_li_obj.deactivate()
 
+        # Deactivate unused constraints.
         m.co_lb.deactivate()
         m.li_lb.deactivate()
         m.purity_co_lb.deactivate()
         m.purity_li_lb.deactivate()
-        m.prec_co_lb.activate()
-        m.prec_li_lb.activate()
+        if self.precipitate:
+            m.prec_co_lb.activate()
+            m.prec_li_lb.activate()
 
-        def cost_obj(m):
-            return m.fs.costing.total_annualized_cost
+        if npv:
 
-        m.cost_objective = Objective(rule=cost_obj)
+            def cost_obj(m):
+                # return m.fs.costing.total_annualized_cost
+                # return m.fs.costing.pv_revenue + m.fs.costing.pv_capital_cost + m.fs.costing.pv_operating_cost
+                return m.fs.costing.npv
+
+            sense = maximize
+        else:
+
+            def cost_obj(m):
+                return m.fs.costing.total_annualized_cost
+
+            sense = minimize
+
+        m.cost_objective = Objective(rule=cost_obj, sense=sense)
+
+    def multiperiod(self, old_m, T, design=[], npv=False):
+        """
+        Convert a given model into a multi-stage model.
+
+        :param old_m: the original single-stage model
+        :T: the number of time periods
+        :design: A list of first-stage (design) variables
+        :return: model containing T periods each a clone of the original model
+        """
+        # new model to contain all periods
+        m = ConcreteModel()
+        m.T = RangeSet(T)  # time periods
+
+        # create indexed blocks for each period
+        @m.Block(m.T)
+        def period(b, t):
+            b.t = Param(initialize=t)
+
+        # deactivate the objectives in old_m
+        for obj in list(old_m.component_data_objects(Objective)):
+            obj.deactivate()
+
+        # make a clone of old_m and transfer it into each new indexed block
+        # design variables are excluded from the deep copy
+        for t in m.period:
+            # new_block = selective_clone(old_m, design)
+            new_block = old_m.clone()
+
+            # add a costing block for corresponding time period
+
+            costing = True
+            atmospheric_pressure = 101.325  # ambient pressure, kPa
+            operating_pressure = 145  # nanofiltration operating pressure, psi
+            simple_costing = False
+            npv = npv
+            if costing:
+                self.add_costing(
+                    new_block,
+                    NS=self.ns,
+                    flux=self.flux,
+                    feed=self.feed,
+                    diaf=self.diaf,
+                    precipitate=self.precipitate,
+                    atmospheric_pressure=atmospheric_pressure,
+                    operating_pressure=operating_pressure,
+                    simple_costing=simple_costing,
+                    npv=npv,
+                    years=t,
+                )
+
+                # no revenue for now...
+                new_block.fs.soda_ash_price = 0
+                new_block.fs.ammonium_oxalate_price = 0
+                new_block.fs.lithium_carbonate_price = 0
+                new_block.fs.cobalt_oxalate_price = 0
+
+                self.add_costing_objectives(new_block, npv=npv)
+
+            m.period[t].transfer_attributes_from(new_block)
+
+        # the new objective would have to be specified manually outside
+        # of this function.
+        return m
+
+    #####################
+    # Multiperiod methods
+    #####################
+    def create_multiperiod(self, m, T, npv=False):
+        """Create a multiperiod diafiltration model."""
+        mult = self.multiperiod(m, T, npv)
+        self.link_cons(mult)
+        self.add_multiperiod_objectives(mult, npv)
+
+        return mult
+
+    def link_cons(self, mult):
+        """Add constraint linking stage lengths."""
+
+        # add linking rule for first stage design variables
+        def link_membrane_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            return (
+                mult.period[t].fs.stage[1].length
+                == mult.period[t - 1].fs.stage[1].length
+            )
+
+        mult.membrane_linking = Constraint(mult.T, rule=link_membrane_rule)
+
+        def link_precipitator_p_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            return (
+                mult.period[t].fs.precipitator["permeate"].volume
+                == mult.period[t - 1].fs.precipitator["permeate"].volume
+            )
+
+        mult.precipitator_p_linking = Constraint(mult.T, rule=link_precipitator_p_rule)
+
+        def link_precipitator_r_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            return (
+                mult.period[t].fs.precipitator["retentate"].volume
+                == mult.period[t - 1].fs.precipitator["retentate"].volume
+            )
+
+        mult.precipitator_r_linking = Constraint(mult.T, rule=link_precipitator_r_rule)
+
+        def link_ro_p_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            return (
+                mult.period[t].fs.precipitator["permeate"].yields["solvent", "recycle"]
+                == mult.period[t - 1]
+                .fs.precipitator["permeate"]
+                .yields["solvent", "recycle"]
+            )
+
+        mult.precipitator_p_ro_linking = Constraint(mult.T, rule=link_ro_p_rule)
+
+        def link_ro_r_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            return (
+                mult.period[t].fs.precipitator["retentate"].yields["solvent", "recycle"]
+                == mult.period[t - 1]
+                .fs.precipitator["retentate"]
+                .yields["solvent", "recycle"]
+            )
+
+        mult.precipitator_r_ro_linking = Constraint(mult.T, rule=link_ro_r_rule)
+
+        def link_feed_pump_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            # return mult.period[t].fs.feed_pump.costing.pump_installation_power_simple\
+            #     == mult.period[t-1].fs.feed_pump.costing.pump_installation_power_simple
+            return (
+                mult.period[t].fs.feed_pump.costing.install_inlet_vol_flow
+                == mult.period[t - 1].fs.feed_pump.costing.install_inlet_vol_flow
+            )
+
+        mult.feed_pump_linking = Constraint(mult.T, rule=link_feed_pump_rule)
+
+        def link_diafiltrate_pump_rule(m, t):
+            if t == mult.T.first():
+                return Constraint.Skip
+            # return mult.period[t].fs.diafiltrate_pump.costing.pump_installation_power_simple\
+            #     == mult.period[t-1].fs.diafiltrate_pump.costing.pump_installation_power_simple
+            return (
+                mult.period[t].fs.diafiltrate_pump.costing.install_inlet_vol_flow
+                == mult.period[t - 1].fs.diafiltrate_pump.costing.install_inlet_vol_flow
+            )
+
+        mult.diafiltrate_pump_linking = Constraint(
+            mult.T, rule=link_diafiltrate_pump_rule
+        )
+
+    def add_multiperiod_objectives(self, mult, npv=False):
+        """Add Co/Li objective functions."""
+        # add multiperiod costing objective
+        # mult.costing_obj = Objective(
+        #     expr=(1/len(mult.T)*sum(mult.period[t].costing.RR*mult.period[t].costing.C_memb
+        #                             + mult.period[t].costing.C_pump_op for t in mult.T)
+        #           + mult.period[1].costing.eps*(
+        #             sum(mult.period[1].costing.C_prec[i] for i in mult.period[1].precips)
+        #             + mult.period[1].costing.C_memb
+        #             + mult.period[1].costing.C_pump)
+        #         )
+        # )
+
+        if npv:
+            # overall NPV constraint with cash flows per year
+            mult.npv = Var(initialize=mult.period[1].fs.costing.npv)
+
+            @mult.Constraint()
+            def multiperiod_npv_constraint(b):
+                return b.npv == b.period[1].fs.costing.pv_capital_cost + sum(
+                    b.period[t].fs.costing.pv_revenue
+                    + b.period[t].fs.costing.pv_loan_interest
+                    + b.period[t].fs.costing.pv_operating_cost
+                    for t in mult.period
+                )
+
+            def npv_obj(m):
+                return mult.npv
+
+            mult.cost_objective = Objective(rule=npv_obj, sense=maximize)
+        else:
+            # overall NPV constraint with cash flows per year
+            mult.tac = Var(initialize=mult.period[1].fs.costing.total_annualized_cost)
+
+            @mult.Constraint()
+            def multiperiod_tac_constraint(b):
+                return b.tac * units.USD_2021 / units.a == b.period[
+                    1
+                ].fs.costing.total_capital_cost * b.period[
+                    1
+                ].fs.costing.factor_capital_annualization + sum(
+                    b.period[t].fs.costing.total_operating_cost for t in mult.period
+                ) / len(
+                    mult.period
+                )
+
+            def tac_obj(m):
+                return mult.tac
+
+            mult.cost_objective = Objective(rule=tac_obj, sense=minimize)
+
+        # deactivate all extraneous objectives
+        for t in mult.T:
+            mult.period[t].cost_objective.deactivate()
+
+        # deactivate all previous Li lower bounds
+        for t in mult.T:
+            mult.period[t].co_lb.deactivate()
+            mult.period[t].li_lb.deactivate()
+            mult.period[t].purity_co_lb.deactivate()
+            mult.period[t].purity_li_lb.deactivate()
+            if self.precipitate:
+                mult.period[t].prec_co_lb.deactivate()
+                mult.period[t].prec_li_lb.deactivate()
+            # mult.period[t].prec_li_lb.deactivate()
+            # mult.period[t].prec_co_lb.deactivate()
+
+        # R lower bound parameter for multiperiod model
+        mult.R = Param(initialize=0.7, mutable=True)
+        mult.Rco = Param(initialize=0.7, mutable=True)
+
+        # new overall %recovery expression
+        if self.precipitate:
+            mult.Co_recovery = Expression(
+                expr=(
+                    sum(mult.period[t].prec_mass_co for t in mult.T)
+                    / sum(
+                        mult.period[t]
+                        .fs.split_feed.mixed_state[0]
+                        .flow_mass_solute["Co"]
+                        for t in mult.T
+                    )
+                )
+            )
+
+            # new overall % recovery for Li expression
+            mult.Li_recovery = Expression(
+                expr=(
+                    sum(mult.period[t].prec_mass_li for t in mult.T)
+                    / sum(
+                        mult.period[t]
+                        .fs.split_feed.mixed_state[0]
+                        .flow_mass_solute["Li"]
+                        for t in mult.T
+                    )
+                )
+            )
+        else:
+            mult.Co_recovery = Expression(
+                expr=(
+                    sum(mult.period[t].rec_mass_co for t in mult.T)
+                    / sum(
+                        mult.period[t]
+                        .fs.split_feed.mixed_state[0]
+                        .flow_mass_solute["Co"]
+                        for t in mult.T
+                    )
+                )
+            )
+
+            # new overall % recovery for Li expression
+            mult.Li_recovery = Expression(
+                expr=(
+                    sum(mult.period[t].rec_mass_li for t in mult.T)
+                    / sum(
+                        mult.period[t]
+                        .fs.split_feed.mixed_state[0]
+                        .flow_mass_solute["Li"]
+                        for t in mult.T
+                    )
+                )
+            )
+
+        # set multiperiod Li lower bound
+        mult.li_lb = Constraint(expr=mult.Li_recovery >= mult.R)
+        # set multiperiod Co lower bound
+        mult.co_lb = Constraint(expr=mult.Co_recovery >= mult.Rco)

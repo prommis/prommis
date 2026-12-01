@@ -97,19 +97,19 @@ class SplitterData(SeparatorData):
         """
         # precipitator yield variables
         solutes = self.mixed_state.component_list
-        self.yields = Var(solutes, self.outlet_idx, bounds=(0, 1))
+        self.yields = Var(solutes, self.outlet_idx, initialize=0, bounds=(0, 1))
 
         #####
         # Add bypass
         #####
         bypass_flows = ["bypass", "ro"]
-        self.split_inlet = Var(bypass_flows, bounds=(0, 1))
-        self.split_inlet_flows = Var(solutes, bypass_flows)
+        self.split_inlet = Var(bypass_flows, initialize=0, bounds=(0, 1))
+        self.split_inlet_flows = Var(solutes, bypass_flows, initialize=0)
         
         #####
         # add concentration upper bounds
         #####
-        @self.Constraint(solutes, bypass_flows)
+        @self.Constraint(["Li", "Co"], bypass_flows)
         def conc_limits(b, sol, loc):
             if sol == "Li":
                 conc_ub = 20 * units.kg / units.m**3  # kg/m^3
@@ -118,8 +118,8 @@ class SplitterData(SeparatorData):
             else:
                 conc_ub = 200 * units.kg / units.m**3  # generic UB set to 200 kg/m^3
             return (
-                conc_ub * b.split_inlet_flows["solvent", loc]
-                >= b.split_inlet_flows["solvent", loc]
+                conc_ub * b.split_inlet_flows["solvent", loc] * units.m**3 / units.hour
+                >= b.split_inlet_flows[sol, loc] * units.kg / units.hour
             )
         
         # set initial bypass to 0
@@ -139,11 +139,11 @@ class SplitterData(SeparatorData):
             if sol == "solvent":
                 return (
                     b.split_inlet[flows] * b.mixed_state[t].flow_vol
-                    == b.split_inlet_flows["solvent", flows]
+                    == b.split_inlet_flows["solvent", flows] * units.m**3 / units.hour
                 )
             return (
                 b.split_inlet[flows] * b.mixed_state[t].flow_mass_solute[sol]
-                == b.split_inlet_flows[sol, flows]
+                == b.split_inlet_flows[sol, flows] * units.kg / units.hour
             )
 
         #####
@@ -207,29 +207,29 @@ class SplitterData(SeparatorData):
             if sol == "solvent":
                 if o == "recycle":
                     return (
-                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"]
-                        + b.split_inlet_flows["solvent", "bypass"]
+                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"] * units.m**3 / units.hour
+                        + b.split_inlet_flows["solvent", "bypass"] * units.m**3 / units.hour
                         == o_block[t].flow_vol
                     )
                 else:
                     return (
-                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"]
+                        b.yields[sol, o] * b.split_inlet_flows["solvent", "ro"] * units.m**3 / units.hour
                         == o_block[t].flow_vol
                     )
             if o == "recycle":
                 return (
-                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"]
-                    + b.split_inlet_flows[sol, "bypass"]
+                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"] * units.kg / units.hour
+                    + b.split_inlet_flows[sol, "bypass"] * units.kg / units.hour
                     == o_block[t].flow_mass_solute[sol]
                 )
             else:
                 return (
-                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"]
+                    b.yields[sol, o] * b.split_inlet_flows[sol, "ro"] * units.kg / units.hour
                     == o_block[t].flow_mass_solute[sol]
                 )
 
         # precipitator volume and residence time relations
-        self.tau = Var(units=units.hour)
+        self.tau = Var(units=units.hour, initialize=1)
         # initial point 100 m^3
         self.volume = Var(units=units.m**3, bounds=(0, 1000), initialize=100)
         self.volume.fixed = True

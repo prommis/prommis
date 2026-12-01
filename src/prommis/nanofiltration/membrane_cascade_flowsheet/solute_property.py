@@ -44,13 +44,13 @@ class SoluteStateBlock1Data(StateBlockData):
         """Construct model variables/expressions/constraints."""
         super().build()
 
-        self.flow_vol = Var(units=units.m**3 / units.hour, bounds=(1e-8, None))
+        self.flow_vol = Var(units=units.m**3 / units.hour, initialize=1e-8, bounds=(1e-8, None))
 
         # remove solvent from component list
         solutes = [i for i in self.component_list if i != "solvent"]
 
         self.flow_mass_solute = Var(
-            solutes, units=units.kg / units.hour, bounds=(1e-8, None)
+            solutes, units=units.kg / units.hour, initialize=1e-8, bounds=(1e-8, None)
         )
 
     def get_material_flow_terms(self, p, j):

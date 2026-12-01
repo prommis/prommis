@@ -105,7 +105,7 @@ class MultistartSolve(object):
         # set the solver
         solver = self._subsolver
 
-        # NOTE could have preprocessing/initialization/etc. steps here
+        # NOTE preprocessing/initialization/etc. steps here
         presolver = SolverFactory('gams:conopt')
         presolver.options["add_options"] = [
             "GAMS_MODEL.optfile = 1;",
@@ -169,8 +169,6 @@ class MultistartSolve(object):
         solns = {}
         all_res = {}
         for i in init_flows:
-            # TODO: Maybe should initialize each time using the same starting point rather than using the previous for each iteration
-            #       This could help keep everything from failing after the first iteration fails
             # TODO: Could parallelize solving each starting point
             model = saved_model.clone()
             print(f'Fixing flow for {i}')
@@ -226,64 +224,6 @@ class MultistartSolve(object):
         else:
             load_sol(model, list(solns.values())[min_idx])
             results = list(all_res.values())[min_idx]
-
-        # for i in range(NS):
-        #     # TODO: Maybe should initialize each time using the same starting point rather than using the previous for each iteration
-        #     #       This could help keep everything from failing after the first iteration fails
-        #     # TODO: Could parallelize solving each starting point
-        #     model = saved_model.clone()
-        #     print(f'Stage: {i+1}')
-        #     if mix == 'tube':
-        #         loc = i*NT + 1
-        #     else:
-        #         loc = i + 1
-        #     model.fs.split_feed.split_fraction[0, f'outlet_{loc}'].fix(0.95)
-        #     try:
-        #         res = presolver.solve(model, tee=False)
-        #         if (res.solver.status in solver_status) and (
-        #                 res.solver.termination_condition in termination_condition):
-        #             print(res.solver.status)
-        #             print(res.solver.termination_condition)
-        #             # mod_res = utils.report_values(m)
-        #             # utils.visualize_flows(NS, NT, conf=mix, model=mod_res, savefig=True, fname=f'./multistart{i}_start.png')
-        #         else:
-        #             print('Failed to find optimal solution during presolve. Continuing to next step.')
-        #     except:
-        #         print('Failed to find optimal solution during presolve. Continuing to next step.')
-        #     model.fs.split_feed.split_fraction[0, f'outlet_{loc}'].unfix()
-        #     try:
-        #         res = presolver.solve(model, tee=False)
-        #         if (res.solver.status in solver_status) and (
-        #                 res.solver.termination_condition in termination_condition):
-        #             print(res.solver.status)
-        #             print(res.solver.termination_condition)
-        #             # utils.report_cost(m)
-        #             # mod_res = utils.report_values(m)
-        #             # utils.visualize_flows(NS, NT, conf=mix, model=mod_res, savefig=True, fname=f'./multistart{i}_final.png')
-        #             model_objectives = [obj for obj in model.component_data_objects(Objective, active=True)]
-        #         else:
-        #             print('Failed to find optimal solution during presolve. Continuing to next step.')
-        #             model_objectives = [1e12]
-        #     except:
-        #         print('Failed to find optimal solution during presolve. Continuing to next step.')
-        #         model_objectives = [1e12]
-
-
-        #     # make sure only one objective is active
-        #     assert len(model_objectives) == 1
-        #     objs[i] = value(model_objectives[0])
-        #     solns[i] = {
-        #         var.name: value(var)
-        #         for var in model.component_data_objects(Var)
-        #     }
-        # max_idx = np.argmax(list(objs.values()))
-        # min_idx = np.argmin(list(objs.values()))
-
-        # # final solve with best point
-        # model = saved_model
-        # load_sol(model, solns[min_idx])
-
-        # results = solver.solve(model, **kwds)
         
         return results
 

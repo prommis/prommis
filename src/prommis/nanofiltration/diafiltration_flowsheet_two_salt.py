@@ -238,7 +238,7 @@ def set_water_flux_target(m, flux_target):
                 if x != 0
             )
             / (len(m.fs.membrane.dimensionless_module_length) - 1)
-            == flux_target
+            == flux_target * units.m**3 / units.m**2 / units.h
         )
 
     m.water_flux_constraint = Constraint(rule=_water_flux_constraint)

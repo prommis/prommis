@@ -426,7 +426,7 @@ def test_build(diafiltration_model):
         assert len(membrane.total_feed_flow_volume) == 1
 
         assert isinstance(membrane.membrane_electric_potential_gradient, Expression)
-        assert len(membrane.membrane_electric_potential_gradient) == 110
+        assert len(membrane.membrane_electric_potential_gradient) == 100
 
         # dependent on number of solutes
         assert isinstance(membrane.permeate_outlet_conc_mol_comp, Expression)
@@ -520,7 +520,7 @@ def test_build(diafiltration_model):
         assert isinstance(
             membrane.boundary_layer_electric_potential_gradient, Expression
         )
-        assert len(membrane.boundary_layer_electric_potential_gradient) == 110
+        assert len(membrane.boundary_layer_electric_potential_gradient) == 100
 
         # dependent on number of solutes
         assert isinstance(membrane.local_actual_rejection_percent, Expression)
@@ -585,8 +585,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_observed_sieving_coefficient) == 22
         assert len(membrane.overall_observed_sieving_coefficient) == 2
         assert len(membrane.membrane_convective_flux) == 220
-        assert len(membrane.membrane_diffusive_flux) == 220
-        assert len(membrane.membrane_electromigrative_flux) == 220
+        assert len(membrane.membrane_diffusive_flux) == 200
+        assert len(membrane.membrane_electromigrative_flux) == 200
 
     def _test_build_single_salt_boundary_layer(membrane):
         # variables
@@ -614,8 +614,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_actual_rejection_percent) == 22
         assert len(membrane.local_actual_sieving_coefficient) == 22
         assert len(membrane.boundary_layer_convective_flux) == 220
-        assert len(membrane.boundary_layer_diffusive_flux) == 220
-        assert len(membrane.boundary_layer_electromigrative_flux) == 220
+        assert len(membrane.boundary_layer_diffusive_flux) == 200
+        assert len(membrane.boundary_layer_electromigrative_flux) == 200
 
     def _test_build_single_salt_no_boundary_layer(membrane):
         assert isinstance(membrane.retentate_membrane_interface, Constraint)
@@ -677,8 +677,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_observed_sieving_coefficient) == 33
         assert len(membrane.overall_observed_sieving_coefficient) == 3
         assert len(membrane.membrane_convective_flux) == 330
-        assert len(membrane.membrane_diffusive_flux) == 330
-        assert len(membrane.membrane_electromigrative_flux) == 330
+        assert len(membrane.membrane_diffusive_flux) == 300
+        assert len(membrane.membrane_electromigrative_flux) == 300
 
     def _test_build_two_salt_boundary_layer(membrane):
         # variables
@@ -706,8 +706,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_actual_rejection_percent) == 33
         assert len(membrane.local_actual_sieving_coefficient) == 33
         assert len(membrane.boundary_layer_convective_flux) == 330
-        assert len(membrane.boundary_layer_diffusive_flux) == 330
-        assert len(membrane.boundary_layer_electromigrative_flux) == 330
+        assert len(membrane.boundary_layer_diffusive_flux) == 300
+        assert len(membrane.boundary_layer_electromigrative_flux) == 300
 
     def _test_build_two_salt_no_boundary_layer(membrane):
         assert isinstance(membrane.retentate_membrane_interface, Constraint)
@@ -772,8 +772,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_observed_sieving_coefficient) == 44
         assert len(membrane.overall_observed_sieving_coefficient) == 4
         assert len(membrane.membrane_convective_flux) == 440
-        assert len(membrane.membrane_diffusive_flux) == 440
-        assert len(membrane.membrane_electromigrative_flux) == 440
+        assert len(membrane.membrane_diffusive_flux) == 400
+        assert len(membrane.membrane_electromigrative_flux) == 400
 
     def _test_build_three_salt_boundary_layer(membrane):
         # variables
@@ -801,8 +801,8 @@ def test_build(diafiltration_model):
         assert len(membrane.local_actual_rejection_percent) == 44
         assert len(membrane.local_actual_sieving_coefficient) == 44
         assert len(membrane.boundary_layer_convective_flux) == 440
-        assert len(membrane.boundary_layer_diffusive_flux) == 440
-        assert len(membrane.boundary_layer_electromigrative_flux) == 440
+        assert len(membrane.boundary_layer_diffusive_flux) == 400
+        assert len(membrane.boundary_layer_electromigrative_flux) == 400
 
     def _test_build_three_salt_no_boundary_layer(membrane):
         assert isinstance(membrane.retentate_membrane_interface, Constraint)

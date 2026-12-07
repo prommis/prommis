@@ -580,7 +580,13 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
                                 S_guess = float(f"{S_guess:.1g}")
                             else:
                                 S_guess = round(S_guess, 1)
-                        conc_perm[t, x, k].set_value(value(conc_ret[t, x, k]) * S_guess)
+                        # bound conc_perm guess to be non-neg
+                        conc_perm[t, x, k].set_value(
+                            max(
+                                value(conc_perm[t, x, k].lb),
+                                value(conc_ret[t, x, k]) * S_guess,
+                            )
+                        )
                     calculate_variable_from_constraint(
                         conc_perm[t, x, a0],
                         model.electroneutrality_permeate[t, x],
@@ -2211,7 +2217,7 @@ and used when constructing these,
             )
 
             def _boundary_layer_diffusive_flux(blk, t, x, z, j):
-                if x == 0:
+                if x == 0 or z == 0:
                     return Constraint.Skip
                 return units.convert(
                     (
@@ -2233,7 +2239,7 @@ and used when constructing these,
             )
 
             def _boundary_layer_electric_potential_gradient(blk, t, x, z):
-                if x == 0:
+                if x == 0 or z == 0:
                     return Constraint.Skip
                 R = Constants.gas_constant  # J / mol / K
                 T = blk.temperature
@@ -2270,7 +2276,7 @@ and used when constructing these,
             )
 
             def _boundary_layer_electromigrative_flux(blk, t, x, z, j):
-                if x == 0:
+                if x == 0 or z == 0:
                     return Constraint.Skip
                 R = Constants.gas_constant  # J / mol / K
                 T = blk.temperature
@@ -2313,7 +2319,7 @@ and used when constructing these,
         )
 
         def _membrane_diffusive_flux(blk, t, x, z, j):
-            if x == 0:
+            if x == 0 or z == 0:
                 return Constraint.Skip
             return units.convert(
                 (
@@ -2333,7 +2339,7 @@ and used when constructing these,
         )
 
         def _membrane_electric_potential_gradient(blk, t, x, z):
-            if x == 0:
+            if x == 0 or z == 0:
                 return Constraint.Skip
             R = Constants.gas_constant  # J / mol / K
             T = blk.temperature
@@ -2373,7 +2379,7 @@ and used when constructing these,
         )
 
         def _membrane_electromigrative_flux(blk, t, x, z, j):
-            if x == 0:
+            if x == 0 or z == 0:
                 return Constraint.Skip
             R = Constants.gas_constant  # J / mol / K
             T = blk.temperature

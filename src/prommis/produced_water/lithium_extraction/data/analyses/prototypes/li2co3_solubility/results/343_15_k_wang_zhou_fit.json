@@ -1,0 +1,303 @@
+{
+  "status": "converged",
+  "message": "Function tolerance reached. |cost_change|/cost: 1.630605e-13 <= 1.000000e-11",
+  "usable": true,
+  "parameter_values": {
+    "k_Li_CO3": -2.3809500155192276,
+    "k_Na_CO3": -2.261133119460053,
+    "a": -6.311775607671013,
+    "ln_k_at_343_15_k": -6.891922503137433
+  },
+  "iterations": 14,
+  "cost": 71.2893646619129,
+  "initial_cost": 3478.481009770008,
+  "weighted_residuals": [
+    3.194929316638969,
+    1.2362891112741843,
+    0.057605395032674804,
+    -1.0252220239080236,
+    -1.7556778728185223,
+    -2.077573880224597,
+    -2.050394676417488,
+    -0.9582141258783953,
+    0.8587037148658242,
+    -0.3766217583650559,
+    -0.3543493371303077,
+    -0.5176581179662684,
+    -0.41530281856690265,
+    1.4905403485425108,
+    2.9948656627928107,
+    0.7132268831656723,
+    0.636837734213459,
+    -5.604377707606782,
+    4.156235174780467,
+    4.697957289037454,
+    2.0652905343431707,
+    2.0325665110318205,
+    0.7587315401090353,
+    1.2912935703312658,
+    0.22524226667989056,
+    0.18383271749196345,
+    -1.5637234305897643,
+    -2.6425846364719026,
+    -2.44488149141096,
+    -2.1472622276207978,
+    -1.1418991821622906,
+    -0.9518322242962997,
+    0.10865153585840437
+  ],
+  "trial_failures": 5,
+  "first_numerical_failure": "stalled: residual nan against absent 0 after 0 iterations, contraction absent, floor absent, amplification absent; fit evaluation: solid Li2CO3 is absent at the solved state",
+  "observations": 33,
+  "covariance": {
+    "status": "available",
+    "assumption": "unit-variance weighted residuals, independent errors and a regular local linearization at an interior point; multiply by variance_factor for an unknown common variance; no claim under bounds, rank deficiency or model discrepancy",
+    "rank": 3,
+    "singular_values": [
+      73.55763181673333,
+      28.799107587709187,
+      10.829418675755281
+    ],
+    "variance_factor": 4.752624310794193,
+    "active_bounds": [],
+    "physical_unscaled": [
+      [
+        0.00334560671764345,
+        -0.003466648948819751,
+        -0.0002591310011975152
+      ],
+      [
+        -0.0034666489488197516,
+        0.005984025835058264,
+        0.0011573027689373645
+      ],
+      [
+        -0.0002591310011975152,
+        0.0011573027689373645,
+        0.0005877643596680538
+      ]
+    ],
+    "optimizer_unscaled": [
+      [
+        0.00334560671764345,
+        -0.003466648948819751,
+        -0.0002591310011975152
+      ],
+      [
+        -0.0034666489488197516,
+        0.005984025835058264,
+        0.0011573027689373645
+      ],
+      [
+        -0.0002591310011975152,
+        0.0011573027689373645,
+        0.0005877643596680538
+      ]
+    ]
+  },
+  "temperature_k": null,
+  "fixed_b_K": -199.0774071793021,
+  "fixed_k_Li_CO3": null,
+  "max_direct_vs_fit_mol_kg": 2.5451862839531714e-14,
+  "training": [
+    {
+      "locator": "Table 5 row 7",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 0.0
+    },
+    {
+      "locator": "Table 6 row 2",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 0.5038
+    },
+    {
+      "locator": "Table 6 row 3",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 0.7107
+    },
+    {
+      "locator": "Table 6 row 4",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 1.0216
+    },
+    {
+      "locator": "Table 6 row 5",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 1.5496
+    },
+    {
+      "locator": "Table 6 row 6",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 2.0894
+    },
+    {
+      "locator": "Table 6 row 7",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 3.2049
+    },
+    {
+      "locator": "Table 6 row 8",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 4.373
+    },
+    {
+      "locator": "Table 6 row 9",
+      "temperature_k": 343.15,
+      "nacl_mol_kg": 5.5963
+    },
+    {
+      "locator": "Table 3 row 4",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 4.5791
+    },
+    {
+      "locator": "Table 3 row 5",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 4.5637
+    },
+    {
+      "locator": "Table 3 row 6",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 4.733
+    },
+    {
+      "locator": "Table 3 row 7",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 5.0398
+    },
+    {
+      "locator": "Table 3 row 8",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 5.3469
+    },
+    {
+      "locator": "Table 3 row 9",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 5.8222
+    },
+    {
+      "locator": "Table 3 row 10",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 6.0269
+    },
+    {
+      "locator": "Table 3 row 11",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 6.1311
+    },
+    {
+      "locator": "Table 3 row 19,B",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 0.0
+    },
+    {
+      "locator": "Table 3 row 19",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 0.1803
+    },
+    {
+      "locator": "Table 3 row 20",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 0.5455
+    },
+    {
+      "locator": "Table 3 row 21",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 1.208
+    },
+    {
+      "locator": "Table 3 row 22",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 2.5093
+    },
+    {
+      "locator": "Table 3 row 23",
+      "temperature_k": 323.15,
+      "nacl_mol_kg": 2.963
+    },
+    {
+      "locator": "Table 4 row 8",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 6.2733
+    },
+    {
+      "locator": "Table 4 row 9",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 6.1103
+    },
+    {
+      "locator": "Table 4 row 10",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 5.7571
+    },
+    {
+      "locator": "Table 4 row 21,C",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 0.0
+    },
+    {
+      "locator": "Table 4 row 22",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 0.3448
+    },
+    {
+      "locator": "Table 4 row 23",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 0.9534
+    },
+    {
+      "locator": "Table 4 row 24",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 1.6711
+    },
+    {
+      "locator": "Table 4 row 25",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 3.1496
+    },
+    {
+      "locator": "Table 4 row 26",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 4.473
+    },
+    {
+      "locator": "Table 4 row 27,P2",
+      "temperature_k": 348.15,
+      "nacl_mol_kg": 5.6732
+    }
+  ],
+  "scores_by_isotherm": {
+    "Wang2018 water 343.15 K": {
+      "count": 1,
+      "passed": 0,
+      "missed": 1,
+      "undecided": 0,
+      "aard_percent": 6.3898586332747005,
+      "max_absolute_error_mol_kg": 0.00799371315022665
+    },
+    "Wang2018 NaCl 343.15 K": {
+      "count": 8,
+      "passed": 6,
+      "missed": 2,
+      "undecided": 0,
+      "aard_percent": 2.5049202001066124,
+      "max_absolute_error_mol_kg": 0.006078981173511716
+    },
+    "Zhou2021 NaCl and carbonate 323.15 K": {
+      "count": 14,
+      "passed": 7,
+      "missed": 7,
+      "undecided": 0,
+      "aard_percent": 13.093259599497603,
+      "max_absolute_error_mol_kg": 0.0280218885380452
+    },
+    "Zhou2021 NaCl and carbonate 348.15 K": {
+      "count": 10,
+      "passed": 4,
+      "missed": 6,
+      "undecided": 0,
+      "aard_percent": 8.193744140292768,
+      "max_absolute_error_mol_kg": 0.013212923182363084
+    }
+  }
+}

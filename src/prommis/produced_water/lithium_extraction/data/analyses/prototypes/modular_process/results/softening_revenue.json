@@ -1,0 +1,105 @@
+{
+  "k_range": {
+    "max_usd_kg": 1.0385541348103566,
+    "min_usd_kg": 0.6280241674206855
+  },
+  "lce_kg_per_kg_feed_li_at_full_recovery": 5.322792104884023,
+  "modelled_revenue_at_nominal_price": [
+    {
+      "exceeds_modelled_revenue_count": 11,
+      "fit": "low",
+      "water_count": 12,
+      "waters_above": [
+        "MS2",
+        "BR2",
+        "MarsHill",
+        "45903",
+        "1005",
+        "1570",
+        "DM-5",
+        "115047",
+        "1568",
+        "20492",
+        "103144"
+      ]
+    },
+    {
+      "exceeds_modelled_revenue_count": 11,
+      "fit": "high",
+      "water_count": 12,
+      "waters_above": [
+        "MS2",
+        "BR2",
+        "MarsHill",
+        "45903",
+        "1005",
+        "1570",
+        "DM-5",
+        "115047",
+        "1568",
+        "20492",
+        "103144"
+      ]
+    }
+  ],
+  "price_scenarios": [
+    {
+      "carbonate_price_usd_t": 9000.0,
+      "exceeds_all_feed_count": 11,
+      "value_usd_kg_feed_li": 47.90512894395621,
+      "water_count": 14,
+      "waters_above": [
+        "MS2",
+        "BR2",
+        "MarsHill",
+        "45903",
+        "1005",
+        "1570",
+        "DM-5",
+        "115047",
+        "20492",
+        "45101",
+        "103144"
+      ]
+    },
+    {
+      "carbonate_price_usd_t": 17500.0,
+      "exceeds_all_feed_count": 7,
+      "value_usd_kg_feed_li": 93.1488618354704,
+      "water_count": 14,
+      "waters_above": [
+        "MS2",
+        "BR2",
+        "1005",
+        "DM-5",
+        "115047",
+        "20492",
+        "45101"
+      ]
+    },
+    {
+      "carbonate_price_usd_t": 20900.0,
+      "exceeds_all_feed_count": 6,
+      "value_usd_kg_feed_li": 111.24635499207608,
+      "water_count": 14,
+      "waters_above": [
+        "MS2",
+        "BR2",
+        "1005",
+        "DM-5",
+        "20492",
+        "45101"
+      ]
+    }
+  ],
+  "purchase_cross_check": {
+    "failed_designs": [],
+    "max_abs_error_usd_m3": 0.0,
+    "max_tolerance_usd_m3": 2.842170943040401e-14,
+    "purchase_row_count": 93,
+    "water_count": 12
+  },
+  "raw_li_recovery": 1,
+  "soda_ash_usd_kg": 0.15,
+  "wet_sludge_usd_kg": 0.03748
+}

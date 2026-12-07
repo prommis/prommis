@@ -1,0 +1,10 @@
+quantity,value,unit,source,basis
+discount_rate,0.07,1,Kim et al. doi:10.1016/j.desal.2026.120730,Constant prices
+operating_life,20,y,Kim et al. doi:10.1016/j.desal.2026.120730,No terminal proceeds
+operating_hours,8500,h/y,Kim et al. doi:10.1016/j.desal.2026.120730,Single capacity factor
+capacity,1000,m3 raw feed/h,South West Arkansas DFS Table 21-20 and plant throughput basis,Common capacity scenario for each assay
+operators,8,positions/shift,South West Arkansas DFS Table 21-20,Continuously staffed
+supervisors,1,positions/shift,South West Arkansas DFS Table 21-20,Continuously staffed
+engineers,4,persons,South West Arkansas DFS Table 21-20,Daytime engineering staff
+engineer_paid_hours,2080,h/person/y,Issue 477 design section 4,40 h/week x 52 weeks
+topo_advertised,8.080808,USD/kg active,ChemicalBook 2026-09-02 product 2677498,Advertised one-kg price at 99 percent purity

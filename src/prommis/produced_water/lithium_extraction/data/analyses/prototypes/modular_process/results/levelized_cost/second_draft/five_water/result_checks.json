@@ -1,0 +1,64 @@
+{
+  "selected_plants": [
+    {
+      "record": "e4b43418454b24d7fed9",
+      "result_folder": "cases/stage/MarsHill_D2EHDTPA-Figiel_all_data_n4_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "86c75cd3badc66fc0684",
+      "result_folder": "cases/stage/MarsHill_C_low_n3_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "97a302ecc0e4cd8224d7",
+      "result_folder": "diagnostic/cases/stage/MarsHill_C_high_n2_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "b31c549c6d0d633cb7be",
+      "result_folder": "cases/stage/45903_D2EHDTPA-Figiel_all_data_n4_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "20769c835249f0f83a73",
+      "result_folder": "cases/stage/45903_C_low_n3_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "9c541056562d7b3c6b5d",
+      "result_folder": "cases/stage/45903_C_high_n2_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "f3b61b2ac4ae28a41287",
+      "result_folder": "cases/stage/BR2_D2EHDTPA-Figiel_all_data_n5_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "691cecf0ff22c0257bdd",
+      "result_folder": "cases/stage/BR2_C_low_n4_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "9f106f048b8e51548eda",
+      "result_folder": "cases/stage/BR2_C_high_n2_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "30f6505358f9ec447fc0",
+      "result_folder": "cases/stage/MS2_D2EHDTPA-Figiel_all_data_n5_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "190162cb2bf6f897b6d5",
+      "result_folder": "cases/stage/MS2_C_low_n4_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "ca8a38c150c151dea612",
+      "result_folder": "cases/stage/MS2_C_high_n2_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "73464bbf37eae5f8e3de",
+      "result_folder": "cases/stage/Westmoreland_D2EHDTPA-Figiel_all_data_n5_q1000_xNone_advertised_acid0.0"
+    },
+    {
+      "record": "f2374480dce700dfa61a",
+      "result_folder": "balance_replays/Westmoreland_C_low_n3_q1000_xNone_advertised_acid0.0_first_5908f04d738d20b80ed8"
+    },
+    {
+      "record": "20221ed26d17cf80ab90",
+      "result_folder": "cases/stage/Westmoreland_C_high_n2_q1000_xNone_advertised_acid0.0"
+    }
+  ]
+}

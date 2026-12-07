@@ -58,6 +58,9 @@ dev = [
 version_scheme = "only-version"
 local_scheme = "node-and-date"
 
+[tool.setuptools.package-data]
+"prommis.produced_water.lithium_extraction" = ["data/**/*"]
+
 [tool.pylint.main]
 py-version = "3.11"
 load-plugins = ["prommis._pylint_plugins"]
@@ -141,4 +144,7 @@ Ba = "Ba"
 extend-ignore-re = [
     # Jupyter notebooks: ignore hexadecimal values in "id" cell metadata field
     '"id": "[0-9a-f]+",',
+    # Retained lithium process design IDs in executed notebook outputs.
+    '\b[0-9a-f]{20}\b',
+    'IPY_MODEL_[0-9a-f]{32}',
 ]

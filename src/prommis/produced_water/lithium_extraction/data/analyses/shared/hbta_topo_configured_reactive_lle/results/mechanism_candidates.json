@@ -1,0 +1,309 @@
+{
+ "aqueous_basis": "figiel-2025-chloride-mixture-refit/4",
+ "engine": {
+  "filename": "epcsaft-1.3.1-cp313-cp313-manylinux_2_39_x86_64.whl",
+  "sha256": "393e2f0f36e037cba039c5ceb21d6bd2b3786af490a6ba5baeeb33646200a7a1",
+  "source_commit": "80e7ae869f4a82764dc70b4f324f7462a17240b0",
+  "version": "1.3.1"
+ },
+ "issue": "tannerpolley/Lithium_Extraction#158",
+ "design": "issue #158 comment 5885287577 (fit/holdout split and criteria fixed before fitting)",
+ "enthalpy_j_mol": {
+  "R1": -5730.0,
+  "R3": -5730.0
+ },
+ "reference_temperature_k": 298.15,
+ "sets": {
+  "A": [
+   "R1",
+   "R2"
+  ],
+  "B": [
+   "R1",
+   "R2",
+   "R3"
+  ],
+  "C": [
+   "R1",
+   "R2",
+   "R5"
+  ],
+  "D": [
+   "R1",
+   "R2",
+   "R3",
+   "R5"
+  ]
+ },
+ "summary": {
+  "A": {
+   "ln_k_298": {
+    "R1": -3.1739475314783157,
+    "R2": -6.547826587939175
+   },
+   "log10_k_298": {
+    "R1": -1.37842789877148,
+    "R2": -2.8436849556013812
+   },
+   "fit_residuals_log10": [
+    -0.00016352568289916303,
+    0.3900523744677704,
+    -0.34028972974023397,
+    0.6479514370503301
+   ],
+   "fit_cost": 0.34388952325543204,
+   "starts_ln_k": [
+    [
+     -3.2,
+     -6.9
+    ],
+    [
+     -7.0,
+     -11.5
+    ],
+    [
+     0.0,
+     -4.6
+    ]
+   ],
+   "worst_abs_log10_d_holdout_figure1_table4": 0.8543009318234427,
+   "slope_log10_d_per_ph_3.07_to_8.19": 0.45968455668453745,
+   "figure1_interval_slopes": {
+    "2.83-3.07": 0.9315791497233628,
+    "3.07-4.73": 0.8386153525185679,
+    "4.73-8.19": 0.2777963746799749,
+    "8.19-11.17": -0.007514151851344238
+   },
+   "figure4_falls_with_temperature": true,
+   "figure4_worst_abs_log10_d": 0.4476076497691549,
+   "figure3_model_slopes": {
+    "log_hbta": 1.2077483954859207,
+    "log_topo": 2.052633736014287
+   },
+   "figure5_worst_abs_log10_d": 0.895961203550022,
+   "figure2_worst_abs_log10_d": 0.502645974402981,
+   "table3_worst_abs_log10_d": 3.8617354079084487,
+   "table3_failed_states": 0,
+   "all_states_strict": true,
+   "failed_states": [],
+   "gating_states_off_target_ph": [],
+   "criteria": {
+    "worst_le_0.30": false,
+    "slope_in_0.15_0.44": false,
+    "temperature_falls_and_worst_le_0.30": false,
+    "strict_at_printed_ph": true
+   },
+   "passes": false
+  },
+  "B": {
+   "ln_k_298": {
+    "R1": -16.653461987750383,
+    "R2": -20.96489194723445,
+    "R3": 3.824850947242411
+   },
+   "log10_k_298": {
+    "R1": -7.23250664586555,
+    "R2": -9.104936886381841,
+    "R3": 1.6611116604898046
+   },
+   "fit_residuals_log10": [
+    -0.23673879863732053,
+    -0.034172554529905745,
+    0.17645391057433013,
+    0.055994156860440805,
+    0.0994560910775939
+   ],
+   "fit_cost": 0.050687932237630594,
+   "starts_ln_k": [
+    [
+     -3.2,
+     -6.9,
+     3.5
+    ],
+    [
+     -15.9,
+     -18.9,
+     3.6
+    ],
+    [
+     -4.6,
+     -8.1,
+     2.3
+    ]
+   ],
+   "worst_abs_log10_d_holdout_figure1_table4": 1.783031516772721,
+   "slope_log10_d_per_ph_3.07_to_8.19": 0.036923696407809375,
+   "figure1_interval_slopes": {
+    "2.83-3.07": -0.053857603506912544,
+    "3.07-4.73": -0.010585630711869496,
+    "4.73-8.19": 0.059710038638193026,
+    "8.19-11.17": 0.7351393783142347
+   },
+   "figure4_falls_with_temperature": true,
+   "figure4_worst_abs_log10_d": 1.3906146103181634,
+   "figure3_model_slopes": {
+    "log_hbta": 1.0635419431058177,
+    "log_topo": 1.1820512501635387
+   },
+   "figure5_worst_abs_log10_d": 0.7051730529912494,
+   "figure2_worst_abs_log10_d": 1.657575505302835,
+   "table3_worst_abs_log10_d": 1.3602002561306492,
+   "table3_failed_states": 0,
+   "all_states_strict": true,
+   "failed_states": [],
+   "gating_states_off_target_ph": [],
+   "criteria": {
+    "worst_le_0.30": false,
+    "slope_in_0.15_0.44": false,
+    "temperature_falls_and_worst_le_0.30": false,
+    "strict_at_printed_ph": true
+   },
+   "passes": false
+  },
+  "C": {
+   "ln_k_298": {
+    "R1": -3.1710228948942625,
+    "R2": -7.728973177318939,
+    "R5": -12.16688255016804
+   },
+   "log10_k_298": {
+    "R1": -1.3771577452414534,
+    "R2": -3.356650401687858,
+    "R5": -5.2840099535029434
+   },
+   "fit_residuals_log10": [
+    -1.1057120352279072e-05,
+    -0.04314099997910602,
+    0.0856144026140457,
+    0.5587826570905521
+   ],
+   "fit_cost": 0.16071451490079727,
+   "starts_ln_k": [
+    [
+     -3.2,
+     -8.4,
+     -12.1
+    ],
+    [
+     -3.2,
+     -6.9,
+     -18.4
+    ],
+    [
+     -4.6,
+     -9.2,
+     -15.0
+    ]
+   ],
+   "worst_abs_log10_d_holdout_figure1_table4": 0.6951001150834215,
+   "slope_log10_d_per_ph_3.07_to_8.19": 0.37148356106771585,
+   "figure1_interval_slopes": {
+    "2.83-3.07": 0.9289232876216028,
+    "3.07-4.73": 0.8139652051176206,
+    "4.73-8.19": 0.15912274514081237,
+    "8.19-11.17": -0.0011981897916567901
+   },
+   "figure4_falls_with_temperature": true,
+   "figure4_worst_abs_log10_d": 0.04231232246970764,
+   "figure3_model_slopes": {
+    "log_hbta": 0.6918570282656346,
+    "log_topo": 1.7135716584187224
+   },
+   "figure5_worst_abs_log10_d": 0.43269076981441174,
+   "figure2_worst_abs_log10_d": 0.3788510520764625,
+   "table3_worst_abs_log10_d": 1.067694655632404,
+   "table3_failed_states": 0,
+   "all_states_strict": true,
+   "failed_states": [],
+   "gating_states_off_target_ph": [],
+   "criteria": {
+    "worst_le_0.30": false,
+    "slope_in_0.15_0.44": true,
+    "temperature_falls_and_worst_le_0.30": true,
+    "strict_at_printed_ph": true
+   },
+   "passes": false
+  },
+  "D": {
+   "ln_k_298": {
+    "R1": -16.653469117327447,
+    "R2": -20.964980502954155,
+    "R3": 3.8248371842195352,
+    "R5": -52.539530396024595
+   },
+   "log10_k_298": {
+    "R1": -7.232509742201527,
+    "R2": -9.10497534564225,
+    "R3": 1.6611056832849154,
+    "R5": -22.81762813278165
+   },
+   "fit_residuals_log10": [
+    -0.2367443789463296,
+    -0.03416903125881527,
+    0.17645828732854824,
+    0.05596862407146507,
+    0.09945063379330332
+   ],
+   "fit_cost": 0.050687933134558195,
+   "starts_ln_k": [
+    [
+     -3.2,
+     -8.4,
+     2.3,
+     -12.1
+    ],
+    [
+     -4.6,
+     -8.1,
+     2.3,
+     -15.0
+    ],
+    [
+     -15.9,
+     -18.9,
+     3.6,
+     -20.7
+    ]
+   ],
+   "worst_abs_log10_d_holdout_figure1_table4": 1.7830361007450937,
+   "slope_log10_d_per_ph_3.07_to_8.19": 0.036923890904069355,
+   "figure1_interval_slopes": {
+    "2.83-3.07": -0.053857600816655714,
+    "3.07-4.73": -0.010585629844860374,
+    "4.73-8.19": 0.059710325994060245,
+    "8.19-11.17": 0.7351420986171353
+   },
+   "figure4_falls_with_temperature": true,
+   "figure4_worst_abs_log10_d": 1.3906174696285951,
+   "figure3_model_slopes": {
+    "log_hbta": 1.0635425551146398,
+    "log_topo": 1.1820505153825036
+   },
+   "figure5_worst_abs_log10_d": 0.7051683753681525,
+   "figure2_worst_abs_log10_d": 1.6575782832413464,
+   "table3_worst_abs_log10_d": 1.3602217122062514,
+   "table3_failed_states": 0,
+   "all_states_strict": true,
+   "failed_states": [],
+   "gating_states_off_target_ph": [],
+   "criteria": {
+    "worst_le_0.30": false,
+    "slope_in_0.15_0.44": false,
+    "temperature_falls_and_worst_le_0.30": false,
+    "strict_at_printed_ph": true
+   },
+   "passes": false
+  }
+ },
+ "observed_figure1_interval_slopes": {
+  "2.83-3.07": 0.59,
+  "3.07-4.73": 0.44,
+  "4.73-8.19": 0.24,
+  "8.19-11.17": 0.15
+ },
+ "sources": {
+  "zhang_2017": "Sep. Purif. Technol. 188:167-173; Figs. 1-5, Tables 2-4, Sections 3.1-3.7",
+  "zhang_2020": "J. Hazard. Mater. 398:122840 (Zotero G8GUHCG4), Section 3.11 dH = -5.73 kJ/mol"
+ },
+ "limits": "Figures 1-4 print no buffer, base or Na level; states are solved at the printed (Fig. 1, Table 4) or stated (Sec. 3.4 pH 9.5; Sec. 3.6 pH 8.0 for the brine) equilibrium pH with NaOH entering as NaA.T or HCl. Figures 2-3 print no pH and Fig. 3 no partner concentration (0.3 M assumed). BTA-(aq) ion parameters are provisional (chloride's). dH is Zhang 2020's apparent value applied to R1 and R3 as a standard enthalpy. Table 3's loaded organic (Sec. 3.6: 1.51 g/L Li, 0.81 g/L Na) is represented as chelates. MS-2 chloride is charge-closed to Li + Na (2.81 M; measured 4.91 M) and Ca, Mg, K, Sr are absent. Model pH is the Engine's H+ molal-activity scale. Dodecane stands in for kerosene."
+}

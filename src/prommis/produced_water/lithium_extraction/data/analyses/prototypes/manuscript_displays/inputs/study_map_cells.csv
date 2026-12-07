@@ -1,0 +1,60 @@
+system,step,text,outcome,source
+D2EHDTPA/BuPhen,family,Acidic extractant with phenanthroline,described,supporting_information.tex tab:solvent-families; tab:solvents
+D2EHDTPA/BuPhen,mechanism,"Lithium replaces sodium. At an acid site, with two phenanthroline molecules.",described,model_and_methods.tex eq:d2-exchange (P:methods-d2-01); supporting_information.tex tab:solvents
+D2EHDTPA/BuPhen,feed preparation,No feed softening. Only co-extracted calcium and magnesium require strip-liquor cleanup.,described,supporting_information.tex tab:solvents; model_and_methods.tex P:routes-03
+D2EHDTPA/BuPhen,data and fit,"2 calibrations. Three responses of Raiguel et al., or all 49.",passed,supporting_information.tex tab:fit-roles; model_and_methods.tex P:fits-01; evidence_values.tex fitResponses (477-FIT-RESPONSES)
+D2EHDTPA/BuPhen,check on unused data,"\ev{fitScorePass} or \ev{scoreDtwoPass} of \ev{scoreDtwoTotal} matched. Li/Mg and Li/Ca (all-data fitted, three-response same-study).",partly,"results_and_discussion.tex P:results-agreement-01 and P:results-agreement-01b; supporting_information.tex tab:si-scores; evidence_values.tex fitScorePass, scoreDtwoPass and scoreDtwoTotal"
+D2EHDTPA/BuPhen,stage comparison,99.7% extracted. In three stages.,passed,supporting_information.tex P:results-maximum-01 and tab:si-maximum; generated/stage_comparison/result_values.tex D2FigielE3
+D2EHDTPA/BuPhen,process route,"\ev{costWaterCount} waters costed. \ev{costDtwoStagesLow}–\ev{costDtwoStagesHigh} stages, from \ev{costDtwoUsdLow} USD/t LCE; cheaper if stand-alone (Westmoreland conditional).",passed,"writer_evidence.csv 511-COST-SELECTED-*-all_data and 511-COST-RANKING; evidence_values.tex costWaterCount, costDtwoStagesLow, costDtwoStagesHigh and costDtwoUsdLow"
+"HBTA/TOPO, sodium form",family,Chelating acid with neutral donor,described,supporting_information.tex tab:solvent-families; tab:solvents
+"HBTA/TOPO, sodium form",mechanism,Lithium replaces sodium. Solvent pre-loaded with sodium (saponified).,described,model_and_methods.tex eq:sap-exchange (P:methods-07); supporting_information.tex tab:solvents
+"HBTA/TOPO, sodium form",feed preparation,Whole water softened. Magnesium and calcium removed; pH set.,described,supporting_information.tex tab:solvents; model_and_methods.tex P:routes-02
+"HBTA/TOPO, sodium form",data and fit,2 fits. Single-stage tests and a three-stage cascade of Zhang et al.,passed,supporting_information.tex tab:fit-roles; model_and_methods.tex P:fits-01; writer_evidence.csv CASCADE-FIT
+"HBTA/TOPO, sodium form",check on unused data,"Li \ev{scoreSeoSinglePass}/\ev{scoreSeoTotal}, \ev{scoreShanCascadePass}/\ev{scoreShanCascadeTotal}, \ev{scoreNiCascadePass}/\ev{scoreNiCascadeTotal}. Seo (single-stage), Shan and Ni (cascade). Seo pH matches \ev{scoreSeoSinglePhPass}/\ev{scoreSeoSinglePhTotal} and \ev{scoreSeoCascadePhPass}/\ev{scoreSeoCascadePhTotal}.",partly,results_and_discussion.tex P:results-agreement-01 and fig:parity; supporting_information.tex tab:si-scores and P:si-comparisons-02; revision/render_values.py score values from the same SCORE rows as the tables
+"HBTA/TOPO, sodium form",stage comparison,Over 99% extracted. Within three stages.,passed,supporting_information.tex P:results-maximum-01 and tab:si-maximum
+"HBTA/TOPO, sodium form",process route,"\ev{costWaterCount} waters costed. With \ev{costHbtaStagesLow}–\ev{costHbtaStagesHigh} stages; from \ev{costHbtaUsdLow} USD/t LCE, an attained upper bound.",passed,writer_evidence.csv 511-COST-SELECTED-*-low and -high; evidence_values.tex costWaterCount and costHbtaUsdLow
+"HBTA/TOPO, acid form",family,Chelating acid with neutral donor,described,supporting_information.tex tab:solvent-families
+"HBTA/TOPO, acid form",mechanism,Lithium replaces a proton. No sodium loaded; extraction releases acid.,described,supporting_information.tex eq:acid-exchange (P:si-methods-05) and P:results-maximum-02
+"HBTA/TOPO, acid form",feed preparation,Softened water. No buffer added.,described,supporting_information.tex P:results-maximum-02 (unbuffered softened MS-2)
+"HBTA/TOPO, acid form",data and fit,1 fit. Two constants from four measurements of Zhang et al.,passed,supporting_information.tex P:si-methods-08; generated/stage_comparison/result_values.tex acidFitCount
+"HBTA/TOPO, acid form",check on unused data,Li 19 of 48; pH 1 of 7. Same source as the fit.,partly,"supporting_information.tex tab:si-score-summary (Acid-form HBTA/TOPO rows: D_Li 19/48, forward pH 1/7); writer_evidence.csv SCORE-acid_A/D_Li and SCORE-acid_A/pH"
+"HBTA/TOPO, acid form",stage comparison,\rv{acid_AE5}% at most. In five stages because the released acid holds lithium back.,failed,supporting_information.tex tab:si-not-carried; generated/stage_comparison/result_values.tex acid_AE5
+"HBTA/TOPO, acid form",process route,not reached,not reached,follows from the stage comparison
+TBAC:DA/TOPO,family,Deep eutectic solvent,described,supporting_information.tex tab:solvent-families; tab:solvents
+TBAC:DA/TOPO,mechanism,Lithium chloride moves as a pair. Assumed; no measured pH settles it.,described,supporting_information.tex eq:des-salt (P:si-methods-des-01) and P:si-discussion-07
+TBAC:DA/TOPO,feed preparation,Softened; pH set. With ammonia in the source tests.,described,supporting_information.tex tab:solvents and tab:solvent-options
+TBAC:DA/TOPO,data and fit,1 fit. Two constants from 16 Li and Na extractions of Rezaee et al.,passed,"supporting_information.tex P:si-methods-des-02 and tab:solvent-options; supporting_information.tex tab:si-score-summary (DES, fitted series 16/16); generated/stage_comparison/result_values.tex desFitResponses"
+TBAC:DA/TOPO,check on unused data,"6 of 10 matched. Responses, on extraction log-odds; 1 of 5 runs in both metals.",partly,"supporting_information.tex tab:si-score-summary (DES, source Table 7: 6/10 responses, 1/5 conditions); writer_evidence.csv SCORE-DES-S/table7/kg_water; supporting_information.tex P:si-comparisons-01 (log odds) and P:si-discussion-07"
+TBAC:DA/TOPO,stage comparison,"Over 99% extracted. Three stages, but Na/Li 381 against 10–20 in its data.",passed,"supporting_information.tex P:results-maximum-01 and P:discussion-05; generated/stage_comparison/result_values.tex desMassNaLi, desCalNaLow, desCalNaHigh"
+TBAC:DA/TOPO,process route,Not carried forward. Softened MS–2 Na/Li lies far outside its calibration data.,stopped,"supporting_information.tex tab:solvents; generated/stage_comparison/result_values.tex desMassNaLi, desCalNaLow, desCalNaHigh"
+HDBM/TOPO,family,Chelating acid with neutral donor,described,supporting_information.tex tab:solvent-families; tab:solvents
+HDBM/TOPO,mechanism,"Sodium-form solvent. A β-diketone with TOPO, as in HBTA/TOPO.",described,supporting_information.tex tab:solvents and P:si-results-hdbm-01
+HDBM/TOPO,feed preparation,Calcium removed; pH set.,described,supporting_information.tex tab:solvents
+HDBM/TOPO,data and fit,1 fit. Five constants from 27 measured states of Zhao et al.,passed,"supporting_information.tex P:si-results-hdbm-01; generated/stage_comparison/result_values.tex hdbmCalibrationStates, hdbmConstants"
+HDBM/TOPO,check on unused data,10 of 22 matched. 1 of 7 on field brine; lithium trend missed.,failed,"supporting_information.tex P:si-results-hdbm-01, P:si-hdbm-01, P:si-hdbm-02 and tab:solvents; generated/stage_comparison/result_values.tex hdbmPassed, hdbmTotal, hdbmFieldPassed, hdbmFieldStates"
+HDBM/TOPO,stage comparison,not reached,not reached,follows from the check on unused data; supporting_information.tex tab:solvents
+HDBM/TOPO,process route,not reached,not reached,follows from the check on unused data; supporting_information.tex tab:solvents
+TBP–FeCl₃,family,Solvating agent with FeCl₄⁻ ion pair,described,supporting_information.tex tab:solvent-families; tab:solvents
+TBP–FeCl₃,mechanism,"Lithium moves with FeCl₄⁻. As an ion pair, into a neutral solvating agent.",described,supporting_information.tex tab:solvents and tab:solvent-families
+TBP–FeCl₃,feed preparation,"Iron(III) added. High-chloride, acidified feed.",described,supporting_information.tex tab:solvents
+TBP–FeCl₃,data and fit,Not fitted. Ionic strength exceeds the range checked for hydrogen ions. Iron(III) parameters are unavailable.,stopped,"supporting_information.tex tab:si-not-carried; generated/stage_comparison/result_values.tex tbpStrengthLow, tbpStrengthHigh, acidStrengthChecked"
+TBP–FeCl₃,check on unused data,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+TBP–FeCl₃,stage comparison,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+TBP–FeCl₃,process route,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+HBNA/TRPO,family,Chelating acid with neutral donor,described,supporting_information.tex tab:solvent-families; tab:solvents
+HBNA/TRPO,mechanism,Sodium-form solvent. A β-diketone with mixed phosphine oxides.,described,supporting_information.tex tab:solvents
+HBNA/TRPO,feed preparation,Solvent removes Ca and Mg. Before lithium extraction.,described,supporting_information.tex tab:solvents
+HBNA/TRPO,data and fit,Not fitted. 13 of 34 points need more extractant than was supplied.,stopped,"supporting_information.tex P:results-unmodeled-01 and tab:solvents; generated/stage_comparison/result_values.tex hbnaConflict, hbnaRecords"
+HBNA/TRPO,check on unused data,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+HBNA/TRPO,stage comparison,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+HBNA/TRPO,process route,not reached,not reached,follows from the fit step; supporting_information.tex tab:solvents
+All systems,physical model,One physical model. ePC-SAFT describes both liquids. Its parameters stay fixed; only reaction constants are fitted.,common,model_and_methods.tex P:methods-01 and P:fits-01
+All systems,scoring rule,"Scored per system. Each on its stated allowance: a factor of 2 or 0.5 pH unit for most, extraction log-odds for the deep eutectic, whole states for HDBM/TOPO.",common,"model_and_methods.tex P:fits-02; supporting_information.tex P:si-comparisons-01 (DES log odds) and P:si-hdbm-01 (state rule); generated/stage_comparison/result_values.tex dTolerance, pHTolerance"
+All systems,stage model,One stage model. Countercurrent equilibrium stages; element and charge balances satisfied.,common,process_model.tex P:process-01; model_and_methods.tex P:process-04
+All systems,price table,"One price table. Lithium carbonate at 9,000 USD/t LCE; the same reagent and solvent prices on every water.",common,model_and_methods.tex tab:prices and P:costing-prices; evidence_values.tex priceMarket (PRICE-Li2CO3)
+All systems,design rule,One design rule. Lowest levelized cost with 1–12 stages; the fewest stages within 1% of the lowest cost.,common,model_and_methods.tex P:process-design; evidence_values.tex costStageMax and costBand
+Count,considered,7 solvent systems considered,count,produced_water_sites.tex P:solvents-01; supporting_information.tex P:si-cards-01 and tab:si-not-carried (two process routes and five other systems)
+Count,fitted,"5 models fitted and checked, HBTA/TOPO in two forms",count,produced_water_sites.tex P:solvents-01 (five extraction models); supporting_information.tex P:si-sources-01 (four systems) and P:si-results-hdbm-01 (a fifth system)
+Count,staged,4 models staged,count,produced_water_sites.tex P:solvents-01; supporting_information.tex tab:three-stage and tab:si-maximum (four rows)
+Count,cases,"2 systems, 3 parameter sets × 5 waters = 15 cases",count,model_and_methods.tex P:process-design; supporting_information.tex tab:si-cost-waters (three parameter sets); evidence_values.tex costWaterCount
+Count,designs,15 costed plants,count,writer_evidence.csv 511-COST-SELECTED-* with a cost (5 waters × 3)

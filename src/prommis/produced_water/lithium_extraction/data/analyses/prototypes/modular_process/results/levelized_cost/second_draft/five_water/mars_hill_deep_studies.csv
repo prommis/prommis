@@ -1,0 +1,18 @@
+family,coordinate,n,status,usd_t,recovery,mvr_configuration,dryer_configuration,product_thickener_count,concentrator,reason,record
+capacity,1,4,solved,388914.32272403245,0.9894624738786467,,"[1, 0]",1,three_effect,,12ea109e08c007660448
+capacity,10,4,solved,58948.018987190655,0.9697025207735294,,"[1, 0]",1,three_effect,,4a5480e53344c418edd3
+capacity,100,4,solved,20958.736095171127,0.9336200337346974,"[1, 1]","[1, 0]",1,mvr,,fc7cf0f9ae21195e3e1b
+extraction,0.7,4,solved,17527.27473162778,0.6562036900175449,"[1, 2]","[1, 6]",4,mvr,,6ac4597e31ef674f2176
+extraction,0.85,4,solved,15890.073552513386,0.820780090248364,"[1, 2]","[1, 6]",4,mvr,,e3929241f4e3d16ba4ba
+extraction,0.95,4,solved,15646.469461756193,0.9372988584096307,"[1, 2]","[1, 6]",4,mvr,,464b5b9986367cfe5947
+extraction,0.98,4,solved,16479.78707632919,0.9734789490464142,"[1, 2]","[1, 6]",4,mvr,,81da6305661106e52a08
+fit_comparison,fig7_exchange,4,solved,17113.49525476976,0.8942949794921684,"[1, 2]","[1, 6]",4,mvr,,bd42415020bafe489a73
+heat_price,0.0,4,solved,15129.62934944716,0.9077062489872432,"[1, 2]","[1, 6]",4,mvr,,c81862cf5c43b7f75c99
+heat_price,0.005975269454241381,4,solved,15563.472102627737,0.9078132557830015,"[1, 2]","[1, 6]",4,mvr,,8a2e43072f3fa7805e82
+strip_ratio,0.3,4,solved,16420.653626959487,0.9087370722351596,"[1, 2]","[1, 6]",4,mvr,,bba31aa3e62195aad8bf
+strip_ratio,0.5,4,solved,18477.762349856854,0.8850921259730835,"[1, 2]","[1, 6]",4,mvr,,1c3b556379eabe10e7ad
+strip_ratio,1.0,4,physical exclusion,,,"[1, 2]","[1, 6]",4,mvr,physical liquid interval misses the MVR package,
+strip_yield,0.6,4,solved,21623.75660025519,0.6886748035966201,"[1, 2]","[1, 6]",4,mvr,,2dcf50a90726c962bfc2
+strip_yield,0.75,4,solved,18001.804504406256,0.8316047982242942,"[1, 2]","[1, 6]",4,mvr,,7f05667c9de063b2247d
+strip_yield,0.85,4,solved,16548.3202508926,0.8757998572295315,"[1, 2]","[1, 6]",4,mvr,,b12caf874c72c3d0e835
+strip_yield,0.94,4,solved,15563.472102627737,0.9078132557830015,"[1, 2]","[1, 6]",4,mvr,,ac1c7717ef234f4f8558

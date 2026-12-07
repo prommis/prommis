@@ -140,6 +140,7 @@ Variable                        Description                                     
 :math:`c_{i,m}`                 ion concentration in the membrane                                    ``membrane_conc_mol_comp``                              :math:`\mathrm{mol} \, \mathrm{m}^{-3}`                                     :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, and :math:`i \in \mathcal{I}`
 :math:`c_{i,p}`                 ion concentration in the permeate                                    ``permeate_local_conc_mol_comp``                        :math:`\mathrm{mol} \, \mathrm{m}^{-3}`                                     :math:`t`, :math:`\bar{x}`, and :math:`i \in \mathcal{I}`
 :math:`c_{i,r}`                 ion concentration in the retentate                                   ``retentate_conc_mol_comp``                             :math:`\mathrm{mol} \, \mathrm{m}^{-3}`                                     :math:`t`, :math:`\bar{x}`, and :math:`i \in \mathcal{I}`
+:math:`n_{k,r}`                 molar flow rate of the cations in the retentate                      ``retentate_flow_mol_comp``                             :math:`\mathrm{mol} \, \mathrm{h}^{-1}`                                     :math:`t`, :math:`\bar{x}`, and :math:`k \in \mathcal{K}`
 :math:`\tilde{D}_{bl}`          cross-diffusion coefficient denominator in the boundary layer        ``boundary_layer_D_tilde``                              :math:`\mathrm{mm}^2 \, \mathrm{h}^{-1} \, \mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, and :math:`\bar{z}_{bl}`
 :math:`D_{kj,bl}^{bilinear}`    bilinear cross-diffusion coefficient in the membrane                 ``boundary_layer_cross_diffusion_coefficient_bilinear`` :math:`\mathrm{mm}^4 \, \mathrm{h}^{-2} \, \mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_{bl}`, :math:`k \in \mathcal{K}`, and :math:`j \in \mathcal{K}`
 :math:`D_{kj,bl}`               cross-diffusion coefficient in the membrane                          ``boundary_layer_cross_diffusion_coefficient``          :math:`\mathrm{mm}^2 \, \mathrm{h}^{-1}`                                    :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_{bl}`, :math:`k \in \mathcal{K}`, and :math:`j \in \mathcal{K}`
@@ -147,7 +148,7 @@ Variable                        Description                                     
 :math:`D_{kj,m}^{bilinear}`     bilinear cross-diffusion coefficient in the membrane                 ``membrane_cross_diffusion_coefficient_bilinear``       :math:`\mathrm{mm}^4 \, \mathrm{h}^{-2} \, \mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, :math:`k \in \mathcal{K}`, and :math:`j \in \mathcal{K}`
 :math:`\alpha_{k,m}^{bilinear}` bilinear convection coefficient in the membrane                      ``membrane_convection_coefficient_bilinear``            :math:`\mathrm{mm}^2 \, \mathrm{h}^{-1} \, \mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, and :math:`k \in \mathcal{K}`
 :math:`D_{kj,m}`                cross-diffusion coefficient in the membrane                          ``membrane_cross_diffusion_coefficient``                :math:`\mathrm{mm}^2 \, \mathrm{h}^{-1}`                                    :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, :math:`k \in \mathcal{K}`, and :math:`j \in \mathcal{K}`
-:math:`\alpha_{k,m}`            convection coefficient in the membrane                               ``membrnane_convection_coefficient``                    :math:`\mathrm{dimensionless}`                                              :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, and :math:`k \in \mathcal{K}`
+:math:`\alpha_{k,m}`            convection coefficient in the membrane                               ``membrane_convection_coefficient``                     math:`\mathrm{dimensionless}`                                               math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, and :math:`k \in \mathcal{K}`
 :math:`j_i`                     molar flux of ions                                                   ``molar_ion_flux``                                      :math:`\mathrm{mol} \, \mathrm{m}^{-2} \, \mathrm{h}^{-1}`                  :math:`t`, :math:`\bar{x}`, and :math:`i \in \mathcal{I}`
 :math:`J_w`                     water flux across the membrane                                       ``volume_flux_water``                                   :math:`\mathrm{m}^3 \, \mathrm{m}^{-2} \, \mathrm{h}^{-1}`                  :math:`t` and :math:`\bar{x}`
 :math:`L`                       length of the membrane                                               ``total_membrane_length``                               :math:`\mathrm{m}`
@@ -171,7 +172,7 @@ The Multi-Component Diafiltration model adds the following derivative variables.
 ======================================================= ================================================ ===================================== ======================================= ===============================================================================
 Variable                                                Description                                      Name                                  Units                                   Indexed over
 ======================================================= ================================================ ===================================== ======================================= ===============================================================================
-:math:`\frac{\mathrm{d}c_{k,r}}{\mathrm{d}\bar{x}}`     ion concentration gradient in the retentate      ``d_retentate_conc_mol_comp_dx``      :math:`\mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, and :math:`k \in \mathcal{K}`
+:math:`\frac{\mathrm{d}n_{k,r}}{\mathrm{d}\bar{x}}`     cation molar flow rate gradient in the retentate ``d_retentate_flow_mol_comp_dx``      :math:`\mathrm{mol} \, \mathrm{h}^{-1}` :math:`t`, :math:`\bar{x}`, and :math:`k \in \mathcal{K}`
 :math:`\frac{\mathrm{d}q_r}{\mathrm{d}\bar{x}}`         retentate flow rate gradient                     ``d_retentate_flow_volume_dx``        :math:`\mathrm{m}^3 \, \mathrm{h}^{-1}` :math:`t` and :math:`\bar{x}`
 :math:`\frac{\partial c_{k,bl}}{\partial \bar{z}_{bl}}` ion concentration gradient in the boundary layer ``d_boundary_layer_conc_mol_comp_dz`` :math:`\mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_{bl}`, and :math:`k \in \mathcal{K}`
 :math:`\frac{\partial c_{k,m}}{\partial \bar{z}_m}`     ion concentration gradient in the membrane       ``d_membrane_conc_mol_comp_dz``       :math:`\mathrm{mol} \, \mathrm{m}^{-3}` :math:`t`, :math:`\bar{x}`, :math:`\bar{z}_m`, and :math:`k \in \mathcal{K}`
@@ -183,7 +184,13 @@ Constraints
 **Differential mole balances:**
 
 .. math:: \frac{\mathrm{d}q_r(\bar{x})}{\mathrm{d}\bar{x}} = - J_w(\bar{x}) wL  \qquad \forall \, \bar{x} \in (0, 1]
-.. math:: q_r(\bar{x}) \frac{\mathrm{d}c_{k,r}(\bar{x})}{\mathrm{d}\bar{x}} = wL (J_w(\bar{x}) c_{k,r}(\bar{x}) - j_{k}(\bar{x}))  \qquad \forall \, \bar{x} \in (0, 1], \, k \in \mathcal{K}
+.. math:: \frac{\mathrm{d}n_{k,r}(\bar{x})}{\mathrm{d}\bar{x}} = - wL j_{k}(\bar{x})  \qquad \forall \, \bar{x} \in (0, 1], \, k \in \mathcal{K}
+
+where
+
+.. math:: n_{k,r}(\bar{x}) = q_r(\bar{x}) c_{k,r}(\bar{x}) \qquad \forall \, \bar{x} \in [0, 1], \, k \in \mathcal{K}
+
+*Note: the cation mole balance is written in conservative form (the backward difference is applied to the product* :math:`q_r c_{k,r}`), *so the discretized balance telescopes and the component balances close exactly for any* :math:`NFE_x`.
 
 **Bulk flux balances:**
 
@@ -426,27 +433,69 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
     CONFIG = InitializerBase.CONFIG()
 
     CONFIG.declare(
+        "sieving_guess",
+        ConfigValue(
+            default=None,
+            doc="Constant guess for the observed sieving coefficient (a float or a "
+            "dict keyed by cation). If None, uses the concentration-dependent surrogate",
+        ),
+    )
+    CONFIG.declare(
+        "H_feed_guess",
+        ConfigValue(
+            default=None,
+            doc="Constant guess for the feed-side partition coefficient (a float or "
+            "a dict keyed by cation). If None, uses the concentration-dependent surrogate",
+        ),
+    )
+    CONFIG.declare(
+        "H_perm_guess",
+        ConfigValue(
+            default=None,
+            doc="Constant guess for the permeate-side partition coefficient (a float "
+            "or a dict keyed by cation). If None, uses the concentration-dependent surrogate",
+        ),
+    )
+    CONFIG.declare(
         "multiplier_H_feed",
         ConfigValue(
             default=1,
-            doc="Multiplicative factor to adjust H_feed guess",
+            doc="Multiplicative factor to adjust H_feed surrogate guess",
         ),
     )
     CONFIG.declare(
         "multiplier_H_perm",
         ConfigValue(
             default=1,
-            doc="Multiplicative factor to adjust H_perm guess",
+            doc="Multiplicative factor to adjust H_perm surrogate guess",
         ),
     )
 
+    def _coefficient_guess(self, guess, k):
+        """
+        Returns the constant guess for cation k, or None if the
+        surrogate should be used to calculate guess.
+        """
+        if isinstance(guess, dict):
+            return guess[k]
+        return guess
+
     def initialize(self, model):
         """
-        Uses a combination of heuristics and data-based surrogates for
-        important concentration-based parameters (the partition and
-        sieving coefficients) to populate the model with a
-        reasonable initial point.
+        Uses a combination of heuristics and synthetic data-based surrogates for
+        important concentration-based parameters (the partition and sieving
+        coefficients) to populate the model with a reasonable initial point
+        based on feed concentration. Values can be supplied for these parameters
+        instead (see the ``sieving_guess``, ``H_feed_guess``, and ``H_perm_guess``
+        options).
         """
+        for option in ["sieving_guess", "H_feed_guess", "H_perm_guess"]:
+            guess = self.config[option]
+            if isinstance(guess, dict) and set(guess) != set(model.cations):
+                raise ConfigurationError(
+                    f"{option} must have an entry for every cation: {list(model.cations)}"
+                )
+
         # define helpful aliases
         alpha_mem_bi = model.membrane_convection_coefficient_bilinear
         alpha_mem_bi_calc = model.membrane_convection_coefficient_bilinear_calculation
@@ -459,7 +508,7 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
         conc_ret = model.retentate_conc_mol_comp
         conc_perm = model.permeate_local_conc_mol_comp
         conc_mem = model.membrane_conc_mol_comp
-        d_conc_ret_dx = model.d_retentate_conc_mol_comp_dx
+        d_n_ret_dx = model.d_retentate_flow_mol_comp_dx
         d_conc_mem_dz = model.d_membrane_conc_mol_comp_dz
         d_q_r_dx = model.d_retentate_flow_volume_dx
         D_mem_bi = model.membrane_cross_diffusion_coefficient_bilinear
@@ -467,6 +516,7 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
         D_mem = model.membrane_cross_diffusion_coefficient
         D_mem_calc = model.membrane_cross_diffusion_coefficient_calculation
         q_f_tot = model.total_feed_flow_volume
+        n_ret = model.retentate_flow_mol_comp
         q_ret = model.retentate_flow_volume
         zero_val = value(model.numerical_zero_tolerance)
         if boundary_layer:
@@ -487,7 +537,6 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
 
             for j in model.solutes:
                 conc_ret[t, 0, j].set_value(value(conc_f_tot[t, j]))
-                d_conc_ret_dx[t, 0, j].set_value(zero_val)
                 conc_perm[t, 0, j].set_value(zero_val)
                 if boundary_layer:
                     for z_bl in model.dimensionless_boundary_layer_thickness:
@@ -497,6 +546,9 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
                     conc_mem[t, 0, z_m, j].set_value(zero_val)
                     d_conc_mem_dz[t, 0, z_m, j].set_value(zero_val)
                 model.molar_ion_flux[t, 0, j].set_value(zero_val)
+            for k in model.cations:
+                n_ret[t, 0, k].set_value(value(q_f_tot[t]) * value(conc_f_tot[t, k]))
+                d_n_ret_dx[t, 0, k].set_value(zero_val)
 
             x_prev = 0
             for x in model.dimensionless_module_length:
@@ -509,21 +561,25 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
                     # guess permeate concentration with observed sieving coefficient surrogate
                     # S_i_obs = c_{i,p} / c_{i,r}
                     # a, b, and c are fitted from successful "brute force" solves
+                    # TODO: these values will be updated after the sweep to determine exp.
+                    # parameters is re-run for new discretization
                     for k in model.cations:
-                        if value(charge[k]) == 3:
-                            params = {"a": -0.056, "b": -0.013, "c": 0.083}
-                        elif value(charge[k]) == 2:
-                            params = {"a": -0.34, "b": -0.034, "c": 0.53}
-                        elif value(charge[k]) == 1:
-                            params = {"a": -0.71, "b": -0.025, "c": 0.7}
-                        S_guess = (
-                            params["a"] * exp(params["b"] * value(conc_f_tot[t, k]))
-                            + params["c"]
-                        )
-                        if S_guess < 0.1:
-                            S_guess = float(f"{S_guess:.1g}")
-                        else:
-                            S_guess = round(S_guess, 1)
+                        S_guess = self._coefficient_guess(self.config.sieving_guess, k)
+                        if S_guess is None:
+                            if value(charge[k]) == 3:
+                                params = {"a": -0.056, "b": -0.013, "c": 0.083}
+                            elif value(charge[k]) == 2:
+                                params = {"a": -0.34, "b": -0.034, "c": 0.53}
+                            elif value(charge[k]) == 1:
+                                params = {"a": -0.71, "b": -0.025, "c": 0.7}
+                            S_guess = (
+                                params["a"] * exp(params["b"] * value(conc_f_tot[t, k]))
+                                + params["c"]
+                            )
+                            if S_guess < 0.1:
+                                S_guess = float(f"{S_guess:.1g}")
+                            else:
+                                S_guess = round(S_guess, 1)
                         conc_perm[t, x, k].set_value(value(conc_ret[t, x, k]) * S_guess)
                     calculate_variable_from_constraint(
                         conc_perm[t, x, a0],
@@ -576,14 +632,17 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
                     )
                     for k in model.cations:
                         calculate_variable_from_constraint(
-                            d_conc_ret_dx[t, x, k],
+                            d_n_ret_dx[t, x, k],
                             model.cation_mol_balance[t, x, k],
                         )
-                        # d_cr / d_x = (cr(x) - cr(x_prev)) / (x - x_prev)
-                        # (d_cr / d_x)*(x - x_prev) + cr(x_prev) = cr(x)
+                        # d_nr / d_x = (nr(x) - nr(x_prev)) / (x - x_prev)
+                        # (d_nr / d_x)*(x - x_prev) + nr(x_prev) = nr(x)
+                        n_ret[t, x, k].set_value(
+                            (value(d_n_ret_dx[t, x, k]) * (x - x_prev))
+                            + value(n_ret[t, x_prev, k])
+                        )
                         conc_ret[t, x, k].set_value(
-                            (value(d_conc_ret_dx[t, x, k]) * (x - x_prev))
-                            + value(conc_ret[t, x_prev, k])
+                            value(n_ret[t, x, k]) / value(q_ret[t, x])
                         )
                     calculate_variable_from_constraint(
                         conc_ret[t, x, a0],
@@ -646,36 +705,45 @@ class MultiComponentDiafiltrationInitializer(InitializerBase):
                     # guess interface concentration with partition coefficient surrogate
                     # H_i = c_{i,m} / c_{i,s}
                     # a, b, and c are fitted from successful "brute force" solves
+                    # TODO: these values will be updated after the sweep to determine exp.
+                    # parameters is re-run for new discretization
                     for k in model.cations:
-                        if value(charge[k]) == 3:
-                            feed_params = {"a": 2, "b": -0.064, "c": 0.11}
-                            perm_params = {"a": 100, "b": -0.085, "c": 2.2}
-                        elif value(charge[k]) == 2:
-                            feed_params = {"a": 3.1, "b": -0.064, "c": 0.23}
-                            perm_params = {"a": 18, "b": -0.09, "c": 0.47}
-                        elif value(charge[k]) == 1:
-                            feed_params = {"a": 6.1, "b": -0.064, "c": 0.44}
-                            perm_params = {"a": 110, "b": -0.13, "c": 0.93}
-
-                        H_feed = (
-                            feed_params["a"]
-                            * exp(feed_params["b"] * value(conc_f_tot[t, k]))
-                            + feed_params["c"]
-                        )
-                        H_feed = value(self.config.multiplier_H_feed) * H_feed
-
-                        H_perm = (
-                            perm_params["a"]
-                            * exp(perm_params["b"] * value(conc_f_tot[t, k]))
-                            + perm_params["c"]
-                        )
-                        H_perm = value(self.config.multiplier_H_perm) * H_perm
+                        H_feed = self._coefficient_guess(self.config.H_feed_guess, k)
+                        H_perm = self._coefficient_guess(self.config.H_perm_guess, k)
+                        if H_feed is None or H_perm is None:
+                            if value(charge[k]) == 3:
+                                feed_params = {"a": 2, "b": -0.064, "c": 0.11}
+                                perm_params = {"a": 100, "b": -0.085, "c": 2.2}
+                            elif value(charge[k]) == 2:
+                                feed_params = {"a": 3.1, "b": -0.064, "c": 0.23}
+                                perm_params = {"a": 18, "b": -0.09, "c": 0.47}
+                            elif value(charge[k]) == 1:
+                                feed_params = {"a": 6.1, "b": -0.064, "c": 0.44}
+                                perm_params = {"a": 110, "b": -0.13, "c": 0.93}
+                        if H_feed is None:
+                            H_feed = (
+                                feed_params["a"]
+                                * exp(feed_params["b"] * value(conc_f_tot[t, k]))
+                                + feed_params["c"]
+                            )
+                            H_feed = round(
+                                value(self.config.multiplier_H_feed) * H_feed, 1
+                            )
+                        if H_perm is None:
+                            H_perm = (
+                                perm_params["a"]
+                                * exp(perm_params["b"] * value(conc_f_tot[t, k]))
+                                + perm_params["c"]
+                            )
+                            H_perm = round(
+                                value(self.config.multiplier_H_perm) * H_perm, 1
+                            )
 
                         conc_mem[t, x, 0, k].set_value(
-                            round(H_feed, 1) * value(conc_ret[t, x, k])
+                            H_feed * value(conc_ret[t, x, k])
                         )
                         conc_mem[t, x, 1, k].set_value(
-                            round(H_perm, 1) * value(conc_perm[t, x, k])
+                            H_perm * value(conc_perm[t, x, k])
                         )
                     calculate_variable_from_constraint(
                         conc_mem[t, x, 0, a0],
@@ -843,7 +911,6 @@ and used when constructing these,
         self.add_variables()
         self.add_constraints()
         self.discretize_model()
-        self.deactivate_unnecessary_objects()
         self.add_scaling_factors()
         self.add_helpful_expressions()
         self.add_ports()
@@ -996,6 +1063,14 @@ and used when constructing these,
             bounds=[1e-11, None],
             doc="Mole concentration of solutes in the retentate, x-dependent",
         )
+        self.retentate_flow_mol_comp = Var(
+            self.time,
+            self.dimensionless_module_length,
+            self.cations,
+            units=units.mol / units.h,
+            bounds=[1e-11, None],
+            doc="Molar flow rate of cations in the retentate, x-dependent",
+        )
         self.permeate_local_conc_mol_comp = Var(
             self.time,
             self.dimensionless_module_length,
@@ -1131,11 +1206,11 @@ and used when constructing these,
         )
 
         # define the (partial) derivative variables
-        self.d_retentate_conc_mol_comp_dx = DerivativeVar(
-            self.retentate_conc_mol_comp,
+        self.d_retentate_flow_mol_comp_dx = DerivativeVar(
+            self.retentate_flow_mol_comp,
             wrt=self.dimensionless_module_length,
-            units=units.mol / units.m**3,  # mM
-            doc="Solute concentration gradient in the retentate",
+            units=units.mol / units.h,
+            doc="Cation molar flow rate gradient in the retentate",
         )
         self.d_retentate_flow_volume_dx = DerivativeVar(
             self.retentate_flow_volume,
@@ -1178,17 +1253,23 @@ and used when constructing these,
             rule=_overall_mol_balance,
         )
 
+        def _retentate_flow_mol_comp_calculation(blk, t, x, k):
+            return blk.retentate_flow_mol_comp[t, x, k] == (
+                blk.retentate_flow_volume[t, x] * blk.retentate_conc_mol_comp[t, x, k]
+            )
+
+        self.retentate_flow_mol_comp_calculation = Constraint(
+            self.time,
+            self.dimensionless_module_length,
+            self.cations,
+            rule=_retentate_flow_mol_comp_calculation,
+        )
+
         def _cation_mol_balance(blk, t, x, k):
             if x == 0:
                 return Constraint.Skip
-            return (
-                blk.retentate_flow_volume[t, x]
-                * blk.d_retentate_conc_mol_comp_dx[t, x, k]
-            ) == (
-                (
-                    blk.volume_flux_water[t, x] * blk.retentate_conc_mol_comp[t, x, k]
-                    - blk.molar_ion_flux[t, x, k]
-                )
+            return blk.d_retentate_flow_mol_comp_dx[t, x, k] == (
+                -blk.molar_ion_flux[t, x, k]
                 * blk.total_membrane_length
                 * blk.total_module_length
             )
@@ -1838,23 +1919,6 @@ and used when constructing these,
             nfe=self.config.NFE_membrane_thickness,
             scheme="BACKWARD",
         )
-
-    def deactivate_unnecessary_objects(self):
-        """
-        Deactivates variables and constraints not needed in the multi-component
-        diafiltration unit model.
-        """
-        a0 = self.config.anion_list[0]
-        for t in self.time:
-            for x in self.dimensionless_module_length:
-                # anion concentration gradient in retentate variable is created by default but
-                # is not needed in model; fix to reduce number of variables
-                self.d_retentate_conc_mol_comp_dx[t, x, a0].fix(
-                    value(self.numerical_zero_tolerance)
-                )
-                # associated discretization equation not needed in model
-                if x != 0:
-                    self.d_retentate_conc_mol_comp_dx_disc_eq[t, x, a0].deactivate()
 
     def add_scaling_factors(self):
         """

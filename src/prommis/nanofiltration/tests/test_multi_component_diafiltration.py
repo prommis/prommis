@@ -28,6 +28,7 @@ from pyomo.network import Port
 
 from idaes.core import FlowsheetBlock
 from idaes.core.util import DiagnosticsToolbox
+from idaes.core.util.exceptions import ConfigurationError
 from idaes.core.util.model_statistics import degrees_of_freedom
 from idaes.core.util.testing import assert_solution_equivalent
 
@@ -44,11 +45,18 @@ from prommis.nanofiltration.multi_component_diafiltration import (
 
 
 ################################################################################
+# Define non-Donnan partition coefficients (Phi) used in all model builds
+# TODO: these values will be updated after the sweep to determine exp.
+# parameters is re-run for new discretization
+NON_DONNAN_PARTITION_COEFFICIENTS = {"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05}
+
+
+################################################################################
 # Define fixture for membrane model
 @pytest.fixture(scope="module")
 def diafiltration_model():
     """
-    Build single-salt diafiltration unit model for LiCl.
+    Build diafiltration unit model.
     """
 
     def _diafiltration_model(
@@ -56,15 +64,21 @@ def diafiltration_model():
         anion_list,
         inlet_flow_volume,
         inlet_concentration,
-        non_Donnan_partition_dict,
         boundary_layer,
+        initial_pressure=None,
+        sieving_guess=None,
+        H_feed_guess=None,
+        H_perm_guess=None,
     ):
         m = ConcreteModel()
         m.fs = FlowsheetBlock(dynamic=False)
         m.fs.properties = MultiComponentDiafiltrationSoluteParameter(
             cation_list=cation_list,
             anion_list=anion_list,
-            non_Donnan_partition_dict=non_Donnan_partition_dict,
+            non_Donnan_partition_dict={
+                j: NON_DONNAN_PARTITION_COEFFICIENTS[j]
+                for j in cation_list + anion_list
+            },
         )
 
         Dm_Cl = units.convert(
@@ -103,7 +117,9 @@ def diafiltration_model():
 
         feed_ionic_strength = value(m.fs.unit.feed_ionic_strength[0])
 
-        if feed_ionic_strength < 201:
+        if initial_pressure is not None:
+            m.fs.unit.applied_pressure.fix(initial_pressure)
+        elif feed_ionic_strength < 201:
             m.fs.unit.applied_pressure.fix(5)
         elif feed_ionic_strength >= 201:
             m.fs.unit.applied_pressure.fix(15)
@@ -111,6 +127,9 @@ def diafiltration_model():
         initialized_model = m.fs.unit.default_initializer(
             multiplier_H_feed=1.2,  # increase can help solver performance
             multiplier_H_perm=1,
+            sieving_guess=sieving_guess,
+            H_feed_guess=H_feed_guess,
+            H_perm_guess=H_perm_guess,
         )
         initialized_model.initialize(m.fs.unit)
 
@@ -143,7 +162,6 @@ def test_config(diafiltration_model):
             "feed": {"Li": 200, "Cl": 200},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_config(model)
@@ -158,7 +176,6 @@ def test_config(diafiltration_model):
             "feed": {"Li": 200, "Cl": 200},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_config(model_no_boundary_layer)
@@ -172,7 +189,6 @@ def test_config(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Cl": 600},
             "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_config(model_two_salt)
@@ -186,7 +202,6 @@ def test_config(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Al": 20, "Cl": 660},
             "diafiltrate": {"Li": 14, "Co": 3, "Al": 3, "Cl": 29},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_config(model_three_salt)
@@ -280,10 +295,11 @@ def test_build(diafiltration_model):
         assert isinstance(membrane.membrane_conc_mol_comp, Var)
         assert isinstance(membrane.molar_ion_flux, Var)
         assert isinstance(membrane.retentate_conc_mol_comp, Var)
+        assert isinstance(membrane.retentate_flow_mol_comp, Var)
         assert isinstance(membrane.permeate_local_conc_mol_comp, Var)
         assert isinstance(membrane.partitioning_term_bilinear_feed, Var)
         assert isinstance(membrane.partitioning_term_bilinear_permeate, Var)
-        assert isinstance(membrane.d_retentate_conc_mol_comp_dx, DerivativeVar)
+        assert isinstance(membrane.d_retentate_flow_mol_comp_dx, DerivativeVar)
         assert isinstance(membrane.d_membrane_conc_mol_comp_dz, DerivativeVar)
 
         # constraints
@@ -318,6 +334,7 @@ def test_build(diafiltration_model):
         assert len(membrane.feed_flow_volume_boundary_condition) == 1
 
         # dependent on number of solutes
+        assert isinstance(membrane.retentate_flow_mol_comp_calculation, Constraint)
         assert isinstance(membrane.cation_mol_balance, Constraint)
         assert isinstance(membrane.cation_bulk_flux_equation, Constraint)
         assert isinstance(
@@ -352,16 +369,6 @@ def test_build(diafiltration_model):
             membrane.membrane_conc_mol_comp_boundary_condition,
             Constraint,
         )
-
-        for t in membrane.time:
-            for x in membrane.dimensionless_module_length:
-                assert membrane.d_retentate_conc_mol_comp_dx[
-                    t, x, membrane.config.anion_list[0]
-                ].fixed
-                if x != 0:
-                    assert not membrane.d_retentate_conc_mol_comp_dx_disc_eq[
-                        t, x, membrane.config.anion_list[0]
-                    ].active
 
         # scaling factors
         assert membrane.scaling_factor[membrane.volume_flux_water] == 1e2
@@ -536,14 +543,16 @@ def test_build(diafiltration_model):
         assert len(membrane.membrane_convection_coefficient) == 121
         assert len(membrane.molar_ion_flux) == 22
         assert len(membrane.retentate_conc_mol_comp) == 22
+        assert len(membrane.retentate_flow_mol_comp) == 11
         assert len(membrane.permeate_local_conc_mol_comp) == 22
         assert len(membrane.partitioning_term_bilinear_feed) == 22
         assert len(membrane.partitioning_term_bilinear_permeate) == 22
         assert len(membrane.membrane_conc_mol_comp) == 242
-        assert len(membrane.d_retentate_conc_mol_comp_dx) == 22
+        assert len(membrane.d_retentate_flow_mol_comp_dx) == 11
         assert len(membrane.d_membrane_conc_mol_comp_dz) == 242
 
         # constraints
+        assert len(membrane.retentate_flow_mol_comp_calculation) == 11
         assert len(membrane.cation_mol_balance) == 10
         assert len(membrane.cation_bulk_flux_equation) == 10
         assert len(membrane.partitioning_term_bilinear_feed_constraint) == 20
@@ -626,14 +635,16 @@ def test_build(diafiltration_model):
         assert len(membrane.membrane_convection_coefficient) == 242
         assert len(membrane.molar_ion_flux) == 33
         assert len(membrane.retentate_conc_mol_comp) == 33
+        assert len(membrane.retentate_flow_mol_comp) == 22
         assert len(membrane.permeate_local_conc_mol_comp) == 33
         assert len(membrane.partitioning_term_bilinear_feed) == 33
         assert len(membrane.partitioning_term_bilinear_permeate) == 33
         assert len(membrane.membrane_conc_mol_comp) == 363
-        assert len(membrane.d_retentate_conc_mol_comp_dx) == 33
+        assert len(membrane.d_retentate_flow_mol_comp_dx) == 22
         assert len(membrane.d_membrane_conc_mol_comp_dz) == 363
 
         # constraints
+        assert len(membrane.retentate_flow_mol_comp_calculation) == 22
         assert len(membrane.cation_mol_balance) == 20
         assert len(membrane.cation_bulk_flux_equation) == 20
         assert len(membrane.partitioning_term_bilinear_feed_constraint) == 30
@@ -716,14 +727,16 @@ def test_build(diafiltration_model):
         assert len(membrane.membrane_convection_coefficient) == 363
         assert len(membrane.molar_ion_flux) == 44
         assert len(membrane.retentate_conc_mol_comp) == 44
+        assert len(membrane.retentate_flow_mol_comp) == 33
         assert len(membrane.permeate_local_conc_mol_comp) == 44
         assert len(membrane.partitioning_term_bilinear_feed) == 44
         assert len(membrane.partitioning_term_bilinear_permeate) == 44
         assert len(membrane.membrane_conc_mol_comp) == 484
-        assert len(membrane.d_retentate_conc_mol_comp_dx) == 44
+        assert len(membrane.d_retentate_flow_mol_comp_dx) == 33
         assert len(membrane.d_membrane_conc_mol_comp_dz) == 484
 
         # constraints
+        assert len(membrane.retentate_flow_mol_comp_calculation) == 33
         assert len(membrane.cation_mol_balance) == 30
         assert len(membrane.cation_bulk_flux_equation) == 30
         assert len(membrane.partitioning_term_bilinear_feed_constraint) == 40
@@ -803,7 +816,6 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Cl": 200},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_build(model_single_salt.fs.unit)
@@ -819,7 +831,6 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Cl": 2400},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_build(model_single_salt_no_boundary_layer.fs.unit)
@@ -836,7 +847,6 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Cl": 600},
             "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_build(model_two_salt.fs.unit)
@@ -852,7 +862,6 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Cl": 600},
             "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_build(model_two_salt_no_boundary_layer.fs.unit)
@@ -867,7 +876,6 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Al": 20, "Cl": 660},
             "diafiltrate": {"Li": 14, "Co": 3, "Al": 3, "Cl": 29},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_build(model_three_salt.fs.unit)
@@ -883,12 +891,73 @@ def test_build(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Al": 20, "Cl": 660},
             "diafiltrate": {"Li": 14, "Co": 3, "Al": 3, "Cl": 29},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_build(model_three_salt.fs.unit)
     _test_build_three_salt(model_three_salt.fs.unit)
     _test_build_three_salt_no_boundary_layer(model_three_salt.fs.unit)
+
+
+@pytest.mark.build
+@pytest.mark.unit
+def test_initialization(diafiltration_model):
+    def _test_initialization(m, sieving, H_feed, H_perm):
+        # sieving, H_feed, and H_perm are dicts keyed by cation
+        membrane = m.fs.unit
+        t = membrane.time.first()
+        x_values = sorted(membrane.dimensionless_module_length)
+        for x_prev, x in zip(x_values[:-1], x_values[1:]):
+            for k in membrane.cations:
+                # local permeate concentration is set using a temporary retentate
+                # concentration (the previous point's value), so x_prev is used
+                assert value(
+                    membrane.permeate_local_conc_mol_comp[t, x, k]
+                ) == pytest.approx(
+                    sieving[k] * value(membrane.retentate_conc_mol_comp[t, x_prev, k])
+                )
+                assert value(
+                    membrane.membrane_conc_mol_comp[t, x, 0, k]
+                ) == pytest.approx(
+                    H_feed[k] * value(membrane.retentate_conc_mol_comp[t, x, k])
+                )
+                assert value(
+                    membrane.membrane_conc_mol_comp[t, x, 1, k]
+                ) == pytest.approx(
+                    H_perm[k] * value(membrane.permeate_local_conc_mol_comp[t, x, k])
+                )
+
+    # constants specified for each cation are used at every x
+    sieving = {"Li": 0.8, "Co": 0.5}
+    H_feed = {"Li": 1.2, "Co": 1.2}
+    H_perm = {"Li": 1.2, "Co": 1.2}
+    model_constants = diafiltration_model(
+        cation_list=["Li", "Co"],
+        anion_list=["Cl"],
+        inlet_flow_volume={"feed": 12.5, "diafiltrate": 3.75},
+        inlet_concentration={
+            "feed": {"Li": 200, "Co": 200, "Cl": 600},
+            "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
+        },
+        boundary_layer=True,
+        sieving_guess=sieving,
+        H_feed_guess=H_feed,
+        H_perm_guess=H_perm,
+    )
+    _test_initialization(model_constants, sieving, H_feed, H_perm)
+
+    # a dict must have an entry for every cation
+    with pytest.raises(ConfigurationError, match="H_feed_guess"):
+        diafiltration_model(
+            cation_list=["Li", "Co"],
+            anion_list=["Cl"],
+            inlet_flow_volume={"feed": 12.5, "diafiltrate": 3.75},
+            inlet_concentration={
+                "feed": {"Li": 200, "Co": 200, "Cl": 600},
+                "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
+            },
+            boundary_layer=True,
+            H_feed_guess={"Li": 1.2},
+        )
 
 
 ################################################################################
@@ -933,6 +1002,24 @@ def test_solve(diafiltration_model):
         dt = DiagnosticsToolbox(membrane)
         dt.assert_no_numerical_warnings()
 
+    def _test_component_balances(membrane):
+        # inlet (feed + diafiltrate) = outlet (retentate + integrated permeate)
+        t = membrane.time.first()
+        x_last = membrane.dimensionless_module_length.last()
+        for j in membrane.cations:
+            inlet = value(
+                membrane.feed_flow_volume[t] * membrane.feed_conc_mol_comp[t, j]
+                + membrane.diafiltrate_flow_volume[t]
+                * membrane.diafiltrate_conc_mol_comp[t, j]
+            )
+            outlet = value(
+                membrane.retentate_flow_volume[t, x_last]
+                * membrane.retentate_conc_mol_comp[t, x_last, j]
+                + membrane.permeate_outlet_flow[t]
+                * membrane.permeate_outlet_conc_mol_comp[t, j]
+            )
+            assert outlet == pytest.approx(inlet, abs=1e-6)
+
     model_LiCl = diafiltration_model(
         cation_list=["Li"],
         anion_list=["Cl"],
@@ -941,23 +1028,23 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Cl": 200},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_LiCl.fs.unit)
     _test_solve(model_LiCl)
     _test_numerical_issues(model_LiCl.fs.unit)
+    _test_component_balances(model_LiCl.fs.unit)
     LiCl_test_dict = {
-        "applied_pressure": {(0): (4.8035, 1e-4, None)},
+        "applied_pressure": {(0): (4.8013, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (169.74, 1e-4, None),
-            (0, 1, "Cl"): (169.74, 1e-4, None),
+            (0, 1, "Li"): (169.45, 1e-4, None),
+            (0, 1, "Cl"): (169.45, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (108.25, 1e-4, None),
-            (0, "Cl"): (108.25, 1e-4, None),
+            (0, "Li"): (108.15, 1e-4, None),
+            (0, "Cl"): (108.15, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_LiCl.fs.unit, LiCl_test_dict)
@@ -970,23 +1057,23 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Cl": 200},
             "diafiltrate": {"Li": 14, "Cl": 14},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_diagnostics(model_LiCl_no_boundary_layer.fs.unit)
     _test_solve(model_LiCl_no_boundary_layer)
     _test_numerical_issues(model_LiCl_no_boundary_layer.fs.unit)
+    _test_component_balances(model_LiCl_no_boundary_layer.fs.unit)
     LiCl_no_boundary_layer_test_dict = {
-        "applied_pressure": {(0): (4.7434, 1e-4, None)},
+        "applied_pressure": {(0): (4.7411, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (170.54, 1e-4, None),
-            (0, 1, "Cl"): (170.54, 1e-4, None),
+            (0, 1, "Li"): (170.23, 1e-4, None),
+            (0, 1, "Cl"): (170.23, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (105.17, 1e-4, None),
-            (0, "Cl"): (105.17, 1e-4, None),
+            (0, "Li"): (105.06, 1e-4, None),
+            (0, "Cl"): (105.06, 1e-4, None),
         },
     }
     assert_solution_equivalent(
@@ -1001,23 +1088,23 @@ def test_solve(diafiltration_model):
             "feed": {"Co": 200, "Cl": 400},
             "diafiltrate": {"Co": 3, "Cl": 6},
         },
-        non_Donnan_partition_dict={"Co": 0.4, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_CoCl2.fs.unit)
     _test_solve(model_CoCl2)
     _test_numerical_issues(model_CoCl2.fs.unit)
+    _test_component_balances(model_CoCl2.fs.unit)
     CoCl2_test_dict = {
-        "applied_pressure": {(0): (8.4877, 1e-4, None)},
+        "applied_pressure": {(0): (8.4786, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Co"): (173.29, 1e-4, None),
-            (0, 1, "Cl"): (346.59, 1e-4, None),
+            (0, 1, "Co"): (172.85, 1e-4, None),
+            (0, 1, "Cl"): (345.7, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Co"): (82.248, 1e-4, None),
-            (0, "Cl"): (164.50, 1e-4, None),
+            (0, "Co"): (82.129, 1e-4, None),
+            (0, "Cl"): (164.26, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_CoCl2.fs.unit, CoCl2_test_dict)
@@ -1030,23 +1117,23 @@ def test_solve(diafiltration_model):
             "feed": {"Co": 200, "Cl": 400},
             "diafiltrate": {"Co": 3, "Cl": 6},
         },
-        non_Donnan_partition_dict={"Co": 0.4, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_diagnostics(model_CoCl2_no_boundary_layer.fs.unit)
     _test_solve(model_CoCl2_no_boundary_layer)
     _test_numerical_issues(model_CoCl2_no_boundary_layer.fs.unit)
+    _test_component_balances(model_CoCl2_no_boundary_layer.fs.unit)
     CoCl2_no_boundary_layer_test_dict = {
-        "applied_pressure": {(0): (8.2255, 1e-4, None)},
+        "applied_pressure": {(0): (8.2164, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Co"): (174.20, 1e-4, None),
-            (0, 1, "Cl"): (348.40, 1e-4, None),
+            (0, 1, "Co"): (173.73, 1e-4, None),
+            (0, 1, "Cl"): (347.47, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Co"): (78.761, 1e-4, None),
-            (0, "Cl"): (157.52, 1e-4, None),
+            (0, "Co"): (78.64, 1e-4, None),
+            (0, "Cl"): (157.28, 1e-4, None),
         },
     }
     assert_solution_equivalent(
@@ -1061,23 +1148,23 @@ def test_solve(diafiltration_model):
             "feed": {"Al": 20, "Cl": 60},
             "diafiltrate": {"Al": 3, "Cl": 9},
         },
-        non_Donnan_partition_dict={"Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_AlCl3.fs.unit)
     _test_solve(model_AlCl3)
     _test_numerical_issues(model_AlCl3.fs.unit)
+    _test_component_balances(model_AlCl3.fs.unit)
     AlCl3_test_dict = {
-        "applied_pressure": {(0): (3.7290, 1e-4, None)},
+        "applied_pressure": {(0): (3.7235, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Al"): (20.092, 1e-4, None),
-            (0, 1, "Cl"): (60.277, 1e-4, None),
+            (0, 1, "Al"): (19.992, 1e-4, None),
+            (0, 1, "Cl"): (59.976, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Al"): (0.59824, 1e-4, None),
-            (0, "Cl"): (1.7947, 1e-4, None),
+            (0, "Al"): (0.59592, 1e-4, None),
+            (0, "Cl"): (1.7878, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_AlCl3.fs.unit, AlCl3_test_dict)
@@ -1090,23 +1177,23 @@ def test_solve(diafiltration_model):
             "feed": {"Al": 20, "Cl": 60},
             "diafiltrate": {"Al": 3, "Cl": 9},
         },
-        non_Donnan_partition_dict={"Al": 0.0001, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_diagnostics(model_AlCl3_no_boundary_layer.fs.unit)
     _test_solve(model_AlCl3_no_boundary_layer)
     _test_numerical_issues(model_AlCl3_no_boundary_layer.fs.unit)
+    _test_component_balances(model_AlCl3_no_boundary_layer.fs.unit)
     AlCl3_no_boundary_layer_test_dict = {
-        "applied_pressure": {(0): (3.5704, 1e-4, None)},
+        "applied_pressure": {(0): (3.5654, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Al"): (20.109, 1e-4, None),
-            (0, 1, "Cl"): (60.328, 1e-4, None),
+            (0, 1, "Al"): (20.008, 1e-4, None),
+            (0, 1, "Cl"): (60.025, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Al"): (0.53274, 1e-4, None),
-            (0, "Cl"): (1.5982, 1e-4, None),
+            (0, "Al"): (0.53065, 1e-4, None),
+            (0, "Cl"): (1.5919, 1e-4, None),
         },
     }
     assert_solution_equivalent(
@@ -1121,25 +1208,25 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Cl": 600},
             "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_LiCoCl3.fs.unit)
     _test_solve(model_LiCoCl3)
     _test_numerical_issues(model_LiCoCl3.fs.unit)
+    _test_component_balances(model_LiCoCl3.fs.unit)
     LiCoCl3_test_dict = {
-        "applied_pressure": {(0): (11.356, 1e-4, None)},
+        "applied_pressure": {(0): (11.342, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (162.79, 1e-4, None),
-            (0, 1, "Co"): (177.57, 1e-4, None),
-            (0, 1, "Cl"): (517.93, 1e-4, None),
+            (0, 1, "Li"): (162.67, 1e-4, None),
+            (0, 1, "Co"): (177.02, 1e-4, None),
+            (0, 1, "Cl"): (516.7, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (135.05, 1e-4, None),
-            (0, "Co"): (65.776, 1e-4, None),
-            (0, "Cl"): (266.61, 1e-4, None),
+            (0, "Li"): (134.98, 1e-4, None),
+            (0, "Co"): (65.659, 1e-4, None),
+            (0, "Cl"): (266.29, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_LiCoCl3.fs.unit, LiCoCl3_test_dict)
@@ -1152,25 +1239,25 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Cl": 600},
             "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_diagnostics(model_LiCoCl3_no_boundary_layer.fs.unit)
     _test_solve(model_LiCoCl3_no_boundary_layer)
     _test_numerical_issues(model_LiCoCl3_no_boundary_layer.fs.unit)
+    _test_component_balances(model_LiCoCl3_no_boundary_layer.fs.unit)
     LiCoCl3_no_boundary_layer_test_dict = {
-        "applied_pressure": {(0): (10.960, 1e-4, None)},
+        "applied_pressure": {(0): (10.946, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (163.00, 1e-4, None),
-            (0, 1, "Co"): (178.63, 1e-4, None),
-            (0, 1, "Cl"): (520.27, 1e-4, None),
+            (0, 1, "Li"): (162.88, 1e-4, None),
+            (0, 1, "Co"): (178.05, 1e-4, None),
+            (0, 1, "Cl"): (518.98, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (134.23, 1e-4, None),
-            (0, "Co"): (61.667, 1e-4, None),
-            (0, "Cl"): (257.57, 1e-4, None),
+            (0, "Li"): (134.15, 1e-4, None),
+            (0, "Co"): (61.552, 1e-4, None),
+            (0, "Cl"): (257.25, 1e-4, None),
         },
     }
     assert_solution_equivalent(
@@ -1189,25 +1276,26 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Al": 20, "Cl": 260},
             "diafiltrate": {"Li": 14, "Al": 3, "Cl": 23},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
+        initial_pressure=10,  # default initial pressure is far from the solution
     )
     _test_diagnostics(model_LiAlCl4.fs.unit)
     _test_solve(model_LiAlCl4)
     _test_numerical_issues(model_LiAlCl4.fs.unit)
+    _test_component_balances(model_LiAlCl4.fs.unit)
     LiAlCl4_test_dict = {
-        "applied_pressure": {(0): (5.7847, 1e-4, None)},
+        "applied_pressure": {(0): (5.7801, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (165.48, 1e-4, None),
-            (0, 1, "Al"): (20.248, 1e-4, None),
-            (0, 1, "Cl"): (226.23, 1e-4, None),
+            (0, 1, "Li"): (165.3, 1e-4, None),
+            (0, 1, "Al"): (20.142, 1e-4, None),
+            (0, 1, "Cl"): (225.73, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (124.67, 1e-4, None),
-            (0, "Al"): (0.0011345, 1e-4, None),
-            (0, "Cl"): (124.68, 1e-4, None),
+            (0, "Li"): (124.56, 1e-4, None),
+            (0, "Al"): (0.0011317, 1e-4, None),
+            (0, "Cl"): (124.56, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_LiAlCl4.fs.unit, LiAlCl4_test_dict)
@@ -1220,25 +1308,25 @@ def test_solve(diafiltration_model):
             "feed": {"Co": 200, "Al": 20, "Cl": 460},
             "diafiltrate": {"Co": 3, "Al": 3, "Cl": 15},
         },
-        non_Donnan_partition_dict={"Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_CoAlCl5.fs.unit)
     _test_solve(model_CoAlCl5)
     _test_numerical_issues(model_CoAlCl5.fs.unit)
+    _test_component_balances(model_CoAlCl5.fs.unit)
     CoAlCl5_test_dict = {
-        "applied_pressure": {(0): (9.6966, 1e-4, None)},
+        "applied_pressure": {(0): (9.6848, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Co"): (171.11, 1e-4, None),
-            (0, 1, "Al"): (20.247, 1e-4, None),
-            (0, 1, "Cl"): (402.96, 1e-4, None),
+            (0, 1, "Co"): (170.72, 1e-4, None),
+            (0, 1, "Al"): (20.142, 1e-4, None),
+            (0, 1, "Cl"): (401.87, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Co"): (90.669, 1e-4, None),
-            (0, "Al"): (0.0031789, 1e-4, None),
-            (0, "Cl"): (181.35, 1e-4, None),
+            (0, "Co"): (90.539, 1e-4, None),
+            (0, "Al"): (0.0031717, 1e-4, None),
+            (0, "Cl"): (181.09, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_CoAlCl5.fs.unit, CoAlCl5_test_dict)
@@ -1251,27 +1339,27 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Al": 20, "Cl": 660},
             "diafiltrate": {"Li": 14, "Co": 3, "Al": 3, "Cl": 29},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=True,
     )
     _test_diagnostics(model_LiCoAlCl6.fs.unit)
     _test_solve(model_LiCoAlCl6)
     _test_numerical_issues(model_LiCoAlCl6.fs.unit)
+    _test_component_balances(model_LiCoAlCl6.fs.unit)
     LiCoAlCl6_test_dict = {
-        "applied_pressure": {(0): (12.547, 1e-4, None)},
+        "applied_pressure": {(0): (12.53, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (161.36, 1e-4, None),
-            (0, 1, "Co"): (176.28, 1e-4, None),
-            (0, 1, "Al"): (20.247, 1e-4, None),
-            (0, 1, "Cl"): (574.66, 1e-4, None),
+            (0, 1, "Li"): (161.27, 1e-4, None),
+            (0, 1, "Co"): (175.76, 1e-4, None),
+            (0, 1, "Al"): (20.142, 1e-4, None),
+            (0, 1, "Cl"): (573.22, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (140.55, 1e-4, None),
-            (0, "Co"): (70.752, 1e-4, None),
-            (0, "Al"): (0.0011973, 1e-4, None),
-            (0, "Cl"): (282.06, 1e-4, None),
+            (0, "Li"): (140.48, 1e-4, None),
+            (0, "Co"): (70.622, 1e-4, None),
+            (0, "Al"): (0.0011937, 1e-4, None),
+            (0, "Cl"): (281.73, 1e-4, None),
         },
     }
     assert_solution_equivalent(model_LiCoAlCl6.fs.unit, LiCoAlCl6_test_dict)
@@ -1284,29 +1372,52 @@ def test_solve(diafiltration_model):
             "feed": {"Li": 200, "Co": 200, "Al": 20, "Cl": 660},
             "diafiltrate": {"Li": 14, "Co": 3, "Al": 3, "Cl": 29},
         },
-        non_Donnan_partition_dict={"Li": 0.75, "Co": 0.4, "Al": 0.0001, "Cl": 0.05},
         boundary_layer=False,
     )
     _test_diagnostics(model_LiCoAlCl6_no_boundary_layer.fs.unit)
     _test_solve(model_LiCoAlCl6_no_boundary_layer)
     _test_numerical_issues(model_LiCoAlCl6_no_boundary_layer.fs.unit)
+    _test_component_balances(model_LiCoAlCl6_no_boundary_layer.fs.unit)
     LiCoAlCl6_no_boundary_layer_test_dict = {
-        "applied_pressure": {(0): (12.052, 1e-4, None)},
+        "applied_pressure": {(0): (12.036, 1e-4, None)},
         "retentate_flow_volume": {(0, 1): (12.970, 1e-4, None)},
         "retentate_conc_mol_comp": {
-            (0, 1, "Li"): (161.51, 1e-4, None),
-            (0, 1, "Co"): (177.42, 1e-4, None),
-            (0, 1, "Al"): (20.247, 1e-4, None),
-            (0, 1, "Cl"): (577.09, 1e-4, None),
+            (0, 1, "Li"): (161.41, 1e-4, None),
+            (0, 1, "Co"): (176.87, 1e-4, None),
+            (0, 1, "Al"): (20.142, 1e-4, None),
+            (0, 1, "Cl"): (575.59, 1e-4, None),
         },
         "permeate_outlet_flow": {(0): (3.2800, 1e-4, None)},
         "permeate_outlet_conc_mol_comp": {
-            (0, "Li"): (140.00, 1e-4, None),
-            (0, "Co"): (66.345, 1e-4, None),
-            (0, "Al"): (0.0010161, 1e-4, None),
-            (0, "Cl"): (272.70, 1e-4, None),
+            (0, "Li"): (139.93, 1e-4, None),
+            (0, "Co"): (66.216, 1e-4, None),
+            (0, "Al"): (0.001013, 1e-4, None),
+            (0, "Cl"): (272.36, 1e-4, None),
         },
     }
     assert_solution_equivalent(
         model_LiCoAlCl6_no_boundary_layer.fs.unit, LiCoAlCl6_no_boundary_layer_test_dict
+    )
+
+    # constant guesses for the sieving and partition coefficients (for each cation)
+    # converge to the same solution as the surrogates
+    model_LiCoCl3_constant_guesses = diafiltration_model(
+        cation_list=["Li", "Co"],
+        anion_list=["Cl"],
+        inlet_flow_volume={"feed": 12.5, "diafiltrate": 3.75},
+        inlet_concentration={
+            "feed": {"Li": 200, "Co": 200, "Cl": 600},
+            "diafiltrate": {"Li": 14, "Co": 3, "Cl": 20},
+        },
+        boundary_layer=True,
+        sieving_guess={"Li": 0.8, "Co": 0.5},
+        H_feed_guess={"Li": 1.2, "Co": 1.2},
+        H_perm_guess={"Li": 1.2, "Co": 1.2},
+    )
+    _test_diagnostics(model_LiCoCl3_constant_guesses.fs.unit)
+    _test_solve(model_LiCoCl3_constant_guesses)
+    _test_numerical_issues(model_LiCoCl3_constant_guesses.fs.unit)
+    _test_component_balances(model_LiCoCl3_constant_guesses.fs.unit)
+    assert_solution_equivalent(
+        model_LiCoCl3_constant_guesses.fs.unit, LiCoCl3_test_dict
     )

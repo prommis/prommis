@@ -95,9 +95,11 @@ _EXP_DP = 2.5
 _EXP_U = 1.8
 _EXP_LM = 0.8
 
-# Numerical floor inside log10() to keep R_M's equation finite as M -> 0
+# Relative floor added to M/M50 to keep R_M's equation finite as M -> 0
 # (e.g. a fully non-magnetic gangue mineral, rho*chi -> 0) during
-# initialization from a flat starting point.
+# initialization from a flat starting point. Expressed relative to M50 (not
+# an absolute floor on M) so it is invariant to the reference scales used to
+# non-dimensionalize M and to recalibration of M50 itself.
 _EPS_LOG = 1e-12
 
 

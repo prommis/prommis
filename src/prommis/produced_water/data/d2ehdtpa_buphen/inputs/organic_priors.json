@@ -1,0 +1,252 @@
+{
+  "components": [
+    {
+      "component_id": "diluent",
+      "fixed": {
+        "molar_mass": {
+          "value": {
+            "magnitude": 0.170338,
+            "unit": "kilogram / mole"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        },
+        "charge_number": {
+          "value": {
+            "magnitude": 0,
+            "unit": "elementary-charge"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        }
+      },
+      "coefficients": [
+        {
+          "identity": "component/diluent/segment_count",
+          "family": "segment_count",
+          "value": {
+            "magnitude": 5.306,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        },
+        {
+          "identity": "component/diluent/segment_diameter",
+          "family": "segment_diameter",
+          "value": {
+            "magnitude": 3.8959,
+            "unit": "angstrom"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        },
+        {
+          "identity": "component/diluent/dispersion_energy_over_k",
+          "family": "dispersion_energy_over_k",
+          "value": {
+            "magnitude": 249.21,
+            "unit": "kelvin"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        },
+        {
+          "identity": "component/diluent/relative_permittivity",
+          "family": "relative_permittivity",
+          "value": {
+            "magnitude": 2.0,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        },
+        {
+          "identity": "component/diluent/solvation_factor",
+          "family": "solvation_factor",
+          "value": {
+            "magnitude": 1.0,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "gross-sadowski-2001",
+            "locator": "Gross and Sadowski (2001), Table 2 dodecane row",
+            "domain_id": "gross-normal-alkane-scenario"
+          }
+        }
+      ]
+    },
+    {
+      "component_id": "hbta",
+      "fixed": {
+        "molar_mass": {
+          "value": {
+            "magnitude": 0.21616,
+            "unit": "kilogram / mole"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-independent-network",
+            "domain_id": "hbta-topo-independent-network",
+            "locator": "Separate-extractant prior: retained ligand-derived parameters and topology increments"
+          }
+        },
+        "charge_number": {
+          "value": {
+            "magnitude": 0,
+            "unit": "elementary-charge"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-independent-network",
+            "locator": "shared ligand-derived t1_mbta_topo structural prior",
+            "domain_id": "hbta-topo-independent-network"
+          }
+        }
+      },
+      "coefficients": [
+        {
+          "identity": "component/hbta/segment_count",
+          "family": "segment_count",
+          "value": {
+            "magnitude": 7.39,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-independent-network",
+            "locator": "shared ligand-derived t1_mbta_topo structural prior",
+            "domain_id": "hbta-topo-independent-network"
+          }
+        },
+        {
+          "identity": "component/hbta/segment_diameter",
+          "family": "segment_diameter",
+          "value": {
+            "magnitude": 3.7,
+            "unit": "angstrom"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-independent-network",
+            "locator": "shared ligand-derived t1_mbta_topo structural prior",
+            "domain_id": "hbta-topo-independent-network"
+          }
+        },
+        {
+          "identity": "component/hbta/dispersion_energy_over_k",
+          "family": "dispersion_energy_over_k",
+          "value": {
+            "magnitude": 360.0,
+            "unit": "kelvin"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-independent-network",
+            "locator": "shared ligand-derived t1_mbta_topo structural prior",
+            "domain_id": "hbta-topo-independent-network"
+          }
+        },
+        {
+          "identity": "component/hbta/relative_permittivity",
+          "family": "relative_permittivity",
+          "value": {
+            "magnitude": 4.0,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-structural-prior",
+            "locator": "bounded organic-phase dielectric/solvation prior",
+            "domain_id": "hbta-topo-apparent-fit"
+          }
+        },
+        {
+          "identity": "component/hbta/solvation_factor",
+          "family": "solvation_factor",
+          "value": {
+            "magnitude": 1.0,
+            "unit": "dimensionless"
+          },
+          "provenance": {
+            "source_id": "hbta-topo-structural-prior",
+            "locator": "bounded organic-phase dielectric/solvation prior",
+            "domain_id": "hbta-topo-apparent-fit"
+          }
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "yu-2025",
+      "citation": "Yu et al., AIChE Journal 2025, DOI 10.1002/aic.18907.",
+      "doi": "10.1002/aic.18907",
+      "use_basis": "Water/DCM pure and binary parameters only."
+    },
+    {
+      "source_id": "figiel-yu-held-2025",
+      "citation": "Figiel, Yu, and Held, Industrial & Engineering Chemistry Research 2025, DOI 10.1021/acs.iecr.5c00475.",
+      "doi": "10.1021/acs.iecr.5c00475",
+      "use_basis": "Aqueous Li+, Na+, and Cl- parameters and electrolyte model only."
+    },
+    {
+      "source_id": "manufactured-li-na-oracle",
+      "citation": "Project-authored numerical capability oracle.",
+      "use_basis": "Carrier complexes, missing DCM permittivity, cross interactions, feed, and K sweep; no physical prediction."
+    },
+    {
+      "source_id": "gross-sadowski-2001",
+      "citation": "Gross and Sadowski, Ind. Eng. Chem. Res. 40 (2001) 1244-1260",
+      "use_basis": "Bounded normal-alkane diluent scenarios only; not kerosene identity."
+    },
+    {
+      "source_id": "hbta-topo-structural-prior",
+      "citation": "Project structural prior constrained by HBTA/TOPO formulas and Rezaee TOPO tuple.",
+      "use_basis": "Carrier size/dispersion prior only; not promoted pure-component evidence."
+    },
+    {
+      "source_id": "hbta-topo-independent-network",
+      "citation": "Shan 2025 NaBTA-TOPO/LiBTA-TOPO 1:1:1 mechanism",
+      "use_basis": "Declared model-form stoichiometry and shared ligand-derived free/Na/Li carrier priors; not unique pure-component parameters."
+    }
+  ],
+  "domains": [
+    {
+      "domain_id": "yu-2025-water-dcm-298-k",
+      "kind": "unknown"
+    },
+    {
+      "domain_id": "figiel-298-k-1-bar",
+      "kind": "unknown"
+    },
+    {
+      "domain_id": "manufactured-li-na-oracle-domain",
+      "kind": "unknown"
+    },
+    {
+      "domain_id": "gross-normal-alkane-scenario",
+      "kind": "unknown"
+    },
+    {
+      "domain_id": "hbta-topo-apparent-fit",
+      "kind": "unknown"
+    },
+    {
+      "domain_id": "hbta-topo-independent-network",
+      "kind": "unknown"
+    }
+  ]
+}

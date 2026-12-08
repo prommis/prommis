@@ -58,6 +58,9 @@ dev = [
 version_scheme = "only-version"
 local_scheme = "node-and-date"
 
+[tool.setuptools.package-data]
+"prommis.produced_water" = ["data/**/*"]
+
 [tool.pylint.main]
 py-version = "3.11"
 load-plugins = ["prommis._pylint_plugins"]
@@ -122,6 +125,7 @@ extend-exclude = [
     "*.jpeg",
     "uky_example.ipynb",
     "custom_pylint",
+    "src/prommis/produced_water/data/*",
 ]
 
 [tool.typos.default.extend-words]
@@ -136,9 +140,17 @@ Theis = "Theis"
 # Atomic elements
 Nd = "Nd"
 Ba = "Ba"
+# Ignore Fixed O&M (FOM) acronym
+FOM = "FOM"
+fom = "fom"
 
 [tool.typos.default]
 extend-ignore-re = [
     # Jupyter notebooks: ignore hexadecimal values in "id" cell metadata field
     '"id": "[0-9a-f]+",',
+    # Retained lithium process design IDs in executed notebook outputs.
+    '\b[0-9a-f]{20}\b',
+    # Pandas Styler IDs in executed notebook outputs.
+    'T_[0-9a-f]{5}[_\\"]',
+    'IPY_MODEL_[0-9a-f]{32}',
 ]

@@ -319,8 +319,8 @@ class WHIMSSeparatorData(UnitModelBlockData):
         )
 
         # --------------------------------------------------------------
-        # Reference scales for non-dimensionalizing M (see UNIT-CONVENTION
-        # CAVEAT). Defaulted to 1 in SI units.
+        # Reference scales for non-dimensionalizing M.
+        # Defaulted to 1 in SI units.
         # --------------------------------------------------------------
         self.H_ref = Param(
             initialize=1.0,
@@ -342,9 +342,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
         )
 
         # --------------------------------------------------------------
-        # WHIMS operating parameters -- reinstated H, Hs, beta, G, and
-        # per-size Rp, all confirmed as real Met Dynamics WHIMS-page /
-        # Susceptibility-page inputs.
+        # WHIMS operating parameters
         # --------------------------------------------------------------
         self.H = Param(
             initialize=1.0,
@@ -403,8 +401,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
 
         # --------------------------------------------------------------
         # Per (size, mineral) susceptibility and density, and per-size
-        # physical-entrapment recovery Rp -- all confirmed inputs on the
-        # public SysCAD Susceptibility page.
+        # physical-entrapment recovery Rp.
         # --------------------------------------------------------------
         self.chi = Param(
             size_set,
@@ -420,8 +417,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
             initialize=2700.0,
             mutable=True,
             units=pyunits.kg / pyunits.m**3,
-            doc="Mineral density, rho[k, j] (kg/m3) -- Met Dynamics reports "
-            "this in t/m3; convert before setting.",
+            doc="Mineral density, rho[k, j] (kg/m3)",
         )
         self.Rp = Param(
             size_set,
@@ -429,14 +425,12 @@ class WHIMSSeparatorData(UnitModelBlockData):
             mutable=True,
             # bounds=(0, 1),
             units=pyunits.dimensionless,
-            doc="Fraction recovered to magnetics by physical entrapment, "
-            "Rp[k] -- a real per-size-interval input (SysCAD Susceptibility "
-            "page), not a fabricated term.",
+            doc="Fraction recovered to magnetics by physical entrapment, " "Rp[k]",
         )
 
         # --------------------------------------------------------------
         # Recovery variables: magnetic-capture-only R_M, and total R_T
-        # (named `recovery` for continuity with earlier versions).
+        # (named `recovery`).
         # --------------------------------------------------------------
         self.recovery_M = Var(
             tset,
@@ -485,6 +479,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
             )
 
         # --------------------------------------------------------------
+        # Magnetic-capture recovery R_M = f(M)
         # R_M, eq. 8.53 -- clipped linear-in-log10.
         # --------------------------------------------------------------
         @self.Constraint(
@@ -500,7 +495,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
             )
 
         # --------------------------------------------------------------
-        # R_T = clip(R_M + Rp, 0, 1) -- confirmed additive combination.
+        # R_T = clip(R_M + Rp, 0, 1)
         # --------------------------------------------------------------
         @self.Constraint(
             tset,

@@ -255,6 +255,11 @@ class WHIMSSeparatorData(UnitModelBlockData):
     # ------------------------------------------------------------------
     CONFIG = UnitModelBlockData.CONFIG()
 
+    CONFIG.get("dynamic")._domain = In([False])
+    CONFIG.get("dynamic")._default = False
+    CONFIG.get("has_holdup")._domain = In([False])
+    CONFIG.get("has_holdup")._default = False
+
     CONFIG.declare(
         "property_package",
         ConfigValue(

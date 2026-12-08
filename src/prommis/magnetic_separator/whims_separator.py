@@ -210,12 +210,16 @@ class WHIMSSeparatorInitializer(InitializerBase):
                     Rp = value(model.Rp[k])
 
                     r_m_raw = value(
-                        0.5 + model.B * log10((model.M[t, k, j] + _EPS_LOG) / model.M50)
+                        0.5
+                        + model.recovery_slope
+                        * log10(
+                            (model.M[t, k, j]) / model.magnetic_cut_point + _EPS_LOG
+                        )
                     )
-                    r_m = min(1.0, max(0.0, r_m_raw))
+                    r_m = smooth_clamp(r_m_raw, 0.0, 1.0, eps=EPS_SMOOTH)
                     model.recovery_M[t, k, j].set_value(r_m)
 
-                    r_total = min(1.0, max(0.0, r_m + Rp))
+                    r_total = smooth_clamp(r_m + Rp, 0.0, 1.0, eps=EPS_SMOOTH)
                     model.recovery[t, k, j].set_value(r_total)
 
                     feed_val = value(model.feed_state[t].flow_mass_size_comp[k, j])

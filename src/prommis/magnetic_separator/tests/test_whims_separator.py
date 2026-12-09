@@ -34,6 +34,25 @@ from prommis.magnetic_separator.whims_separator import (
 
 
 @pytest.mark.unit
+def test_physical_entrapment_recovery_domain():
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[1e-3, 2e-3, 4e-3],
+        sized_solid_component_list=["Ore"],
+        solid_density={"Ore": 2700.0},
+    )
+    model.fs.unit = unit = WHIMSSeparator(property_package=model.fs.properties)
+    unit.physical_entrapment_recovery[0].set_value(0.0)
+    unit.physical_entrapment_recovery[1].set_value(1.0)
+    for invalid in (-0.01, 1.01, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="UnitInterval"):
+            unit.physical_entrapment_recovery[1].set_value(invalid)
+        assert value(unit.physical_entrapment_recovery[1]) == 1.0
+    assert value(unit.physical_entrapment_recovery[0]) == 0.0
+
+
+@pytest.mark.unit
 def test_cut_point_default_override_and_validation():
     model = ConcreteModel()
     model.fs = FlowsheetBlock(dynamic=False)

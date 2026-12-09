@@ -81,7 +81,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from pyomo.common.config import ConfigBlock, ConfigValue, In
-from pyomo.environ import Constraint, Param, Var, log10
+from pyomo.environ import Constraint, Param, UnitInterval, Var, log10
 from pyomo.environ import units as pyunits
 from pyomo.environ import value
 
@@ -769,8 +769,9 @@ class WHIMSSeparatorData(UnitModelBlockData):
             size_set,
             initialize=0.0,
             mutable=True,
+            domain=UnitInterval,
             units=pyunits.dimensionless,
-            doc="Fraction recovered to magnetics by physical entrapment "
+            doc="Fraction in [0, 1] recovered to magnetics by physical entrapment "
             "per size interval, R_p[k].",
         )
 

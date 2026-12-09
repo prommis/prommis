@@ -100,8 +100,13 @@ def default_flash_builder():
 
 def _chloride_free(model, problem):
     """Remove chloride from the EOS support, balancing its charge with carbonate."""
+    # pylint: disable-next=import-error
     from epcsaft import Mixture, Parameters, equilibrium
+
+    # pylint: disable-next=import-error
     from epcsaft.examples.li_bicarbonate.model import CL, C, W
+
+    # pylint: disable-next=import-error
     from epcsaft.parameters import document_mapping
 
     ids = [j for j in model.component_ids if j != CL]

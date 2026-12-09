@@ -383,9 +383,6 @@ def build_upstream(
     or omit ``model`` to create one automatically.
     """
     from prommis.produced_water.extraction.d2ehdtpa_buphen_accounts import OutsideDomain
-    from prommis.produced_water.finishing.unified_flowsheet import (
-        build_upstream as _build_upstream,
-    )
 
     raw = _resolve_brine(brine)
     system = solvent or D2EHDTPA_BUPHEN
@@ -399,6 +396,11 @@ def build_upstream(
     )
     if window["diagnostic"]:
         raise OutsideDomain(window["diagnostic"])
+
+    from prommis.produced_water.finishing.unified_flowsheet import (
+        build_upstream as _build_upstream,
+    )
+
     if window["design_range_extrapolated"]:
         warnings.warn(
             "SolventSystem.design_range extends beyond the calibrated D2EHDTPA/BuPhen "

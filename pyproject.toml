@@ -143,6 +143,9 @@ Ba = "Ba"
 # Ignore Fixed O&M (FOM) acronym
 FOM = "FOM"
 fom = "fom"
+# NumPy function name and Society for Mining, Metallurgy & Exploration acronym
+arange = "arange"
+SME = "SME"
 
 [tool.typos.default]
 extend-ignore-re = [

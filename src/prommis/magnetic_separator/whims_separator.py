@@ -41,7 +41,27 @@ susceptibility exponent 1.2. It is an illustrative fit, not a universal or
 independently validated machine calibration or a verified conversion of
 King's M50. Users should calibrate ``magnetic_cut_point`` for their machine,
 correlation, susceptibility units and reference scales; changing a reference
-scale alone does not establish a calibration.
+scale alone does not establish a calibration. One can estimate the cut point
+from magnetic-recovery observations::
+
+    observations = [
+        WHIMSCalibrationObservation(
+            field=0.3, saturation_field=1.0, velocity=0.099, loading=0.33,
+            diameter=14e-6, density=5200.0, susceptibility=1.91e-6,
+            magnetic_recovery=0.611,
+        ),
+    ]
+    separator = WHIMSSeparator(
+        property_package=properties,
+        magnetic_cut_point_option=MagneticCutPointOption.Calibrated,
+        calibration_observations=observations,
+    )
+
+Calibration occurs at construction using the configured recovery slope and
+susceptibility exponent and the default reference scales. Recalibrate M50 if
+these settings change. This illustrates calibration, not an independently
+validated parameter. Alternatively, call ``calibrate_magnetic_cut_point``
+separately and supply its result with ``MagneticCutPointOption.Custom``.
 
 REFERENCES:
   [1] King, R. P. "8 - Magnetic Separation." In Modeling and Simulation of
@@ -55,6 +75,10 @@ REFERENCES:
 
 Author: Carolina Tristan
 """
+
+import math
+from dataclasses import dataclass
+from enum import Enum
 
 from pyomo.common.config import ConfigBlock, ConfigValue, In
 from pyomo.environ import Constraint, Param, Var, log10
@@ -79,6 +103,9 @@ from prommis.comminution.core.unit_utils import (
 __author__ = "Carolina Tristan"
 __all__ = [
     "WHIMSSeparator",
+    "WHIMSCalibrationObservation",
+    "MagneticCutPointOption",
+    "calibrate_magnetic_cut_point",
 ]
 
 # Exponents carried over from King [1], eq. 8.52.
@@ -87,6 +114,16 @@ _EXP_U = 1.8
 _EXP_LM = 0.8
 
 _DEFAULT_MAGNETIC_CUT_POINT = 1.98683e-14
+_LITERATURE_MAGNETIC_CUT_POINT = 0.01269
+
+
+class MagneticCutPointOption(Enum):
+    """Source of the WHIMS magnetic cut point M50."""
+
+    Default = 0
+    Literature = 1
+    Custom = 2
+    Calibrated = 3
 
 
 # Relative floor added to M/M50 to keep R_M's equation finite as M -> 0
@@ -95,6 +132,146 @@ _DEFAULT_MAGNETIC_CUT_POINT = 1.98683e-14
 # an absolute floor on M) so it is invariant to the reference scales used to
 # non-dimensionalize M and to recalibration of M50 itself.
 _EPS_LOG = 1e-12
+
+
+@dataclass(frozen=True)
+class WHIMSCalibrationObservation:
+    """One magnetic-recovery observation, with physical inputs in SI units.
+
+    Field and saturation field are in T; velocity in m/s; loading is
+    dimensionless; diameter is in m; density in kg/m^3; susceptibility in
+    m^3/kg; and magnetic recovery is a fraction excluding physical entrainment.
+    """
+
+    field: float
+    saturation_field: float
+    velocity: float
+    loading: float
+    diameter: float
+    density: float
+    susceptibility: float
+    magnetic_recovery: float
+
+
+def _magnetic_force_group(
+    field,
+    saturation,
+    velocity,
+    loading,
+    diameter,
+    density,
+    susceptibility,
+    field_ref,
+    diameter_ref,
+    velocity_ref,
+    exponent,
+):
+    h = field / field_ref
+    hs = saturation / field_ref
+    saturated = field_ref * h * hs / smooth_max(h, hs, eps=EPS_SMOOTH)
+    return (
+        field
+        * saturated
+        / field_ref**2
+        * (density * susceptibility) ** exponent
+        * (diameter / diameter_ref) ** _EXP_DP
+        / ((velocity / velocity_ref) ** _EXP_U * loading**_EXP_LM)
+    )
+
+
+def calibrate_magnetic_cut_point(
+    observations,
+    *,
+    recovery_slope=0.348,
+    susceptibility_exponent=1.2,
+    field_ref=1.0,
+    diameter_ref=1.0,
+    velocity_ref=1.0,
+):
+    """Estimate dimensionless M50 from physical observations in SI units.
+
+    Fit the *unclipped* equation ``0.5 + B*log10(M/M50)`` by minimizing the
+    unweighted sum of squared relative magnetic-recovery errors. The force
+    group uses the separator's smooth saturation field, but the tiny recovery
+    smoothing and log floor are omitted in the fit. Observed recoveries must
+    be strictly between zero and one: zero makes relative error undefined,
+    and either endpoint may represent a clipped recovery. A fit predicting
+    values outside (0, 1) is rejected rather than fitting an inappropriate
+    unclipped model.
+
+    The reference scales and exponents must match those used by the separator.
+    Refit M50 when these settings change: changing H_ref also changes the
+    smoothing width. Separate fitting data from validation data when assessing
+    predictive accuracy.
+    """
+    slope = _cfg_float(recovery_slope, "recovery_slope", positive=True)
+    exponent = _cfg_float(
+        susceptibility_exponent, "susceptibility_exponent", positive=True
+    )
+    h_ref = _cfg_float(field_ref, "field_ref", positive=True)
+    d_ref = _cfg_float(diameter_ref, "diameter_ref", positive=True)
+    u_ref = _cfg_float(velocity_ref, "velocity_ref", positive=True)
+    groups = []
+    recoveries = []
+    for i, obs in enumerate(observations):
+        if not isinstance(obs, WHIMSCalibrationObservation):
+            raise TypeError(f"observation {i} must be a WHIMSCalibrationObservation")
+        vals = [
+            _cfg_float(getattr(obs, name), f"observation {i} {name}", positive=True)
+            for name in (
+                "field",
+                "saturation_field",
+                "velocity",
+                "loading",
+                "diameter",
+                "density",
+                "susceptibility",
+                "magnetic_recovery",
+            )
+        ]
+        field, saturation, velocity, loading, diameter, density, chi, recovery = vals
+        if recovery >= 1:
+            raise ValueError(f"observation {i} magnetic_recovery must be < 1")
+        group = value(
+            _magnetic_force_group(
+                field,
+                saturation,
+                velocity,
+                loading,
+                diameter,
+                density,
+                chi,
+                h_ref,
+                d_ref,
+                u_ref,
+                exponent,
+            )
+        )
+        if not math.isfinite(group) or group <= 0:
+            raise ValueError(
+                f"observation {i} magnetic force group must be finite and positive"
+            )
+        groups.append(math.log10(group))
+        recoveries.append(recovery)
+    if not groups:
+        raise ValueError("at least one calibration observation is required")
+    min_recovery = min(recoveries)
+    weights = [(min_recovery / recovery) ** 2 for recovery in recoveries]
+    log_cut = math.fsum(
+        weight * (group + (0.5 - recovery) / slope)
+        for weight, group, recovery in zip(weights, groups, recoveries)
+    ) / math.fsum(weights)
+    if any(not 0 < 0.5 + slope * (group - log_cut) < 1 for group in groups):
+        raise ValueError(
+            "calibration predicts a clipped recovery; use different data or slope"
+        )
+    try:
+        cut_point = 10.0**log_cut
+    except OverflowError as exc:
+        raise ValueError("calibrated M50 is not finite") from exc
+    if not math.isfinite(cut_point) or cut_point <= 0:
+        raise ValueError("calibrated M50 must be finite and positive")
+    return cut_point
 
 
 class WHIMSSeparatorScaler(CustomScalerBase):
@@ -291,6 +468,12 @@ class WHIMSSeparatorData(UnitModelBlockData):
         - ``matrix_loading``: The matrix loading Lm (kg/kg), which is the ratio of the mass of magnetic solids to the mass of matrix in the separation chamber.
         - ``magnetic_cut_point``: Positive dimensionless M50. The default is
           an illustrative hematite fit, not a universal machine calibration.
+        - ``magnetic_cut_point_option``: Selects ``Default``, ``Literature``,
+          ``Custom``, or ``Calibrated`` as the source of M50.
+        - ``calibration_observations``: Observations used by ``Calibrated``.
+          Calibration uses the configured slope and exponent and the default
+          reference scales, and is not repeated when parameters change.
+          Observations cannot be supplied for other cut point options.
         - ``recovery_slope``: The slope of the recovery curve B (dimensionless).
         - ``susceptibility_exponent``: The exponent for the susceptibility (dimensionless).
     """
@@ -361,6 +544,28 @@ class WHIMSSeparatorData(UnitModelBlockData):
         ),
     )
     CONFIG.declare(
+        "magnetic_cut_point_option",
+        ConfigValue(
+            default=MagneticCutPointOption.Custom,
+            domain=In(MagneticCutPointOption),
+            description="Source for the magnetic cut point M50.",
+            doc="Default uses the illustrative fitted hematite cut point, "
+            "Literature uses King's 0.01269 value, and Custom uses "
+            "`magnetic_cut_point`. Calibrated fits M50 using "
+            "`calibration_observations` at the default reference scales and "
+            "does not use `magnetic_cut_point`.",
+        ),
+    )
+    CONFIG.declare(
+        "calibration_observations",
+        ConfigValue(
+            default=None,
+            description="Magnetic-recovery observations for M50 calibration.",
+            doc="A nonempty sequence of WHIMSCalibrationObservation objects, "
+            "required only for the Calibrated cut point option.",
+        ),
+    )
+    CONFIG.declare(
         "magnetic_cut_point",
         ConfigValue(
             default=_DEFAULT_MAGNETIC_CUT_POINT,
@@ -405,7 +610,39 @@ class WHIMSSeparatorData(UnitModelBlockData):
     def build(self):
         super().build()
 
-        cut_point = self.config.magnetic_cut_point
+        cut_point_option = self.config.magnetic_cut_point_option
+        observations = self.config.calibration_observations
+        if (
+            observations is not None
+            and cut_point_option != MagneticCutPointOption.Calibrated
+        ):
+            raise ConfigurationError(
+                f"{self.name}: calibration_observations requires "
+                "magnetic_cut_point_option=MagneticCutPointOption.Calibrated"
+            )
+        if cut_point_option == MagneticCutPointOption.Default:
+            cut_point = _DEFAULT_MAGNETIC_CUT_POINT
+        elif cut_point_option == MagneticCutPointOption.Literature:
+            cut_point = _LITERATURE_MAGNETIC_CUT_POINT
+        elif cut_point_option == MagneticCutPointOption.Custom:
+            cut_point = self.config.magnetic_cut_point
+        elif cut_point_option == MagneticCutPointOption.Calibrated:
+            if observations is None:
+                raise ConfigurationError(
+                    f"{self.name}: calibration_observations is required for "
+                    "MagneticCutPointOption.Calibrated"
+                )
+            cut_point = calibrate_magnetic_cut_point(
+                observations,
+                recovery_slope=self.config.recovery_slope,
+                susceptibility_exponent=self.config.susceptibility_exponent,
+            )
+        else:
+            raise ConfigurationError(
+                f"{self.name}: unrecognized magnetic_cut_point_option "
+                f"{cut_point_option}"
+            )
+
         if cut_point is None:
             raise ConfigurationError(
                 f"{self.name}: magnetic_cut_point is required; supply a positive "

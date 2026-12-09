@@ -12,6 +12,7 @@ Prediction", AIME preprint 77-B-87 (1977), Tables 2, 3 and 5.
 """
 
 import math
+from dataclasses import replace
 
 from pyomo.environ import ConcreteModel, units, value
 from pyomo.util.check_units import assert_units_equivalent
@@ -24,8 +25,11 @@ import pytest
 
 from prommis.comminution.properties.solid_psd_properties import SolidPSDParameterBlock
 from prommis.magnetic_separator.whims_separator import (
+    MagneticCutPointOption,
+    WHIMSCalibrationObservation,
     WHIMSSeparator,
     WHIMSSeparatorScaler,
+    calibrate_magnetic_cut_point,
 )
 
 
@@ -52,6 +56,20 @@ def test_cut_point_default_override_and_validation():
     assert value(model.fs.calibrated.magnetic_cut_point) == pytest.approx(
         1e-8, rel=1e-12, abs=0
     )
+    model.fs.default_option = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_cut_point_option=MagneticCutPointOption.Default,
+    )
+    assert value(model.fs.default_option.magnetic_cut_point) == pytest.approx(
+        _hematite_reference_cut_point(), rel=1e-5, abs=0
+    )
+    model.fs.literature = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_cut_point_option=MagneticCutPointOption.Literature,
+    )
+    assert value(model.fs.literature.magnetic_cut_point) == pytest.approx(
+        0.01269, rel=1e-12, abs=0
+    )
     for i, invalid in enumerate((0, -1, float("nan"), float("inf"))):
         with pytest.raises(ConfigurationError, match="magnetic_cut_point"):
             model.fs.add_component(
@@ -60,6 +78,189 @@ def test_cut_point_default_override_and_validation():
                     property_package=model.fs.properties, magnetic_cut_point=invalid
                 ),
             )
+
+
+@pytest.mark.unit
+def test_calibrated_cut_point_option():
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[0.001, 0.002, 0.004],
+        sized_solid_component_list=["Ore"],
+        solid_density={"Ore": 2700.0},
+    )
+    slope, exponent = 0.21, 0.9
+    model.fs.reference = reference = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=0.3,
+        saturation_field_strength=0.2,
+        slurry_velocity=0.08,
+        matrix_loading=0.1,
+        recovery_slope=slope,
+        susceptibility_exponent=exponent,
+    )
+    for k in model.fs.properties.size_interval_set:
+        reference.chi[k, "Ore"].set_value(1e-6)
+    expected_cut_point = 1.4 * value(reference.M[0, 0, "Ore"])
+    observations = [
+        WHIMSCalibrationObservation(
+            field=0.3,
+            saturation_field=0.2,
+            velocity=0.08,
+            loading=0.1,
+            diameter=value(model.fs.properties.size_char[k]),
+            density=2700.0,
+            susceptibility=1e-6,
+            magnetic_recovery=0.5
+            + slope * math.log10(value(reference.M[0, k, "Ore"]) / expected_cut_point),
+        )
+        for k in model.fs.properties.size_interval_set
+    ]
+    model.fs.fitted = fitted = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_cut_point_option=MagneticCutPointOption.Calibrated,
+        calibration_observations=observations,
+        magnetic_field_strength=0.3,
+        saturation_field_strength=0.2,
+        slurry_velocity=0.08,
+        matrix_loading=0.1,
+        recovery_slope=slope,
+        susceptibility_exponent=exponent,
+    )
+    assert value(fitted.magnetic_cut_point) == pytest.approx(
+        expected_cut_point, rel=1e-10
+    )
+    for k in model.fs.properties.size_interval_set:
+        fitted.chi[k, "Ore"].set_value(1e-6)
+        fitted.feed_state[0].flow_mass_sized_comp_size["Ore", k].fix(1.0)
+    fitted.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    fitted.feed_state[0].temperature.fix(298.15)
+    fitted.feed_state[0].pressure.fix(101325.0)
+    fitted.default_initializer().initialize(fitted)
+    for k, observation in enumerate(observations):
+        assert value(fitted.magnetic_recovery[0, k, "Ore"]) == pytest.approx(
+            observation.magnetic_recovery, abs=1e-9
+        )
+
+    with pytest.raises(
+        ConfigurationError, match="calibration_observations is required"
+    ):
+        model.fs.missing_observations = WHIMSSeparator(
+            property_package=model.fs.properties,
+            magnetic_cut_point_option=MagneticCutPointOption.Calibrated,
+        )
+    with pytest.raises(ValueError, match="at least one"):
+        model.fs.empty_observations = WHIMSSeparator(
+            property_package=model.fs.properties,
+            magnetic_cut_point_option=MagneticCutPointOption.Calibrated,
+            calibration_observations=[],
+        )
+    with pytest.raises(ValueError, match="magnetic_recovery"):
+        model.fs.invalid_observation = WHIMSSeparator(
+            property_package=model.fs.properties,
+            magnetic_cut_point_option=MagneticCutPointOption.Calibrated,
+            calibration_observations=[replace(observations[0], magnetic_recovery=1)],
+        )
+    with pytest.raises(ConfigurationError, match="calibration_observations requires"):
+        model.fs.wrong_option = WHIMSSeparator(
+            property_package=model.fs.properties,
+            calibration_observations=observations,
+        )
+
+
+@pytest.mark.unit
+def test_calibrate_cut_point_from_physical_observations():
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[0.001, 0.002, 0.004],
+        sized_solid_component_list=["Ore"],
+        solid_density={"Ore": 2700.0},
+    )
+    expected_cut_point = 2e-5
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=0.3,
+        saturation_field_strength=0.2,
+        slurry_velocity=0.08,
+        matrix_loading=0.1,
+        magnetic_cut_point=expected_cut_point,
+    )
+    unit.H_ref.set_value(2.0)
+    unit.d_ref.set_value(0.01)
+    unit.u_ref.set_value(0.5)
+    observations = []
+    for k in model.fs.properties.size_interval_set:
+        unit.chi[k, "Ore"].set_value(1e-6)
+        group = value(unit.M[0, k, "Ore"])
+        recovery = 0.5 + 0.348 * math.log10(group / expected_cut_point)
+        observations.append(
+            WHIMSCalibrationObservation(
+                field=0.3,
+                saturation_field=0.2,
+                velocity=0.08,
+                loading=0.1,
+                diameter=value(model.fs.properties.size_char[k]),
+                density=2700.0,
+                susceptibility=1e-6,
+                magnetic_recovery=recovery,
+            )
+        )
+    fitted = calibrate_magnetic_cut_point(
+        observations, field_ref=2.0, diameter_ref=0.01, velocity_ref=0.5
+    )
+    assert fitted == pytest.approx(expected_cut_point, rel=1e-10)
+    unit.magnetic_cut_point.set_value(fitted)
+    for k in model.fs.properties.size_interval_set:
+        unit.feed_state[0].flow_mass_sized_comp_size["Ore", k].fix(1.0)
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
+    unit.default_initializer().initialize(unit)
+    for k, obs in enumerate(observations):
+        assert value(unit.magnetic_recovery[0, k, "Ore"]) == pytest.approx(
+            obs.magnetic_recovery, abs=1e-9
+        )
+    noisy = [
+        replace(observations[0], magnetic_recovery=0.35),
+        replace(observations[1], magnetic_recovery=0.65),
+    ]
+    fitted_noisy = calibrate_magnetic_cut_point(
+        noisy, field_ref=2.0, diameter_ref=0.01, velocity_ref=0.5
+    )
+
+    def objective(cut):
+        return sum(
+            (
+                (
+                    0.5
+                    + 0.348 * math.log10(value(unit.M[0, k, "Ore"]) / cut)
+                    - obs.magnetic_recovery
+                )
+                / obs.magnetic_recovery
+            )
+            ** 2
+            for k, obs in enumerate(noisy)
+        )
+
+    assert objective(fitted_noisy) < objective(fitted_noisy * 1.01)
+    assert objective(fitted_noisy) < objective(fitted_noisy / 1.01)
+    with pytest.raises(ValueError, match="at least one"):
+        calibrate_magnetic_cut_point([])
+    with pytest.raises((ValueError, ConfigurationError), match="magnetic_recovery"):
+        calibrate_magnetic_cut_point([replace(observations[0], magnetic_recovery=0)])
+    with pytest.raises(ValueError, match="magnetic_recovery"):
+        calibrate_magnetic_cut_point([replace(observations[0], magnetic_recovery=1)])
+    with pytest.raises(ValueError, match="clipped recovery"):
+        calibrate_magnetic_cut_point(
+            [
+                replace(observations[0], diameter=1e-9, magnetic_recovery=0.5),
+                replace(observations[1], magnetic_recovery=0.5),
+            ],
+            field_ref=2.0,
+            diameter_ref=0.01,
+            velocity_ref=0.5,
+        )
 
 
 @pytest.mark.unit

@@ -5,14 +5,11 @@
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
 """
-whims_separator.py
-
-Wet High-Intensity Magnetic Separator (WHIMS / HGMS) unit model built on top
-of :mod:`mineral_size_psd`, the joint (size, mineral) PSD property package.
+Wet High-Intensity Magnetic Separator (WHIMS) unit model built on top
+of :mod:`solid_psd_properties`, the per-component slurry PSD property package.
 
 Total recovery is the sum of a magnetically-captured fraction R_M and a
-physically-entrapped fraction R_P (Dobby & Finch's two-mechanism framing;
-R_M = R_T - R_P, i.e. forward: R_T = R_M + R_P):
+physically-entrapped fraction (Dobby & Finch's two-mechanism framing):
 
     R_T[k, j] = clip[ R_M[k, j] + Rp[k],  0, 1 ]
 
@@ -21,41 +18,30 @@ magnetic force group M relative to a cut point M50:
 
     R_M = clip[ 0.5 + B * log10(M / M50),  0, 1 ]                     (8.53)
 
-**Group M's exact functional form is STILL NOT independently verified.** The
-"Model theory" section of the Met Dynamics wiki page (which would give the
-precise combination of H, G [field gradient, T], Hs, rho, chi, beta, d, u,
-Lm into M) remains behind a login I don't have legitimate access to
-What's implemented below for M PHYSICALLY MOTIVATED reconstruction using only the
-confirmed public inputs:
+The magnetic force group is given by:
 
-    M = H_eff * G * (rho*chi)^beta * d_char^2.5 / (u^1.8 * Lm^0.8)
+    M = (H * G / H_ref^2) * (rho*chi)^beta * (d_char / d_ref)^2.5
+        / ((u / u_ref)^1.8 * Lm^0.8)
 
-  where H_eff = H*Hs/(H+Hs) is a smooth saturation-limited field (-> H for
-  H << Hs, -> Hs for H >> Hs -- my own construction, not sourced), G enters
-  multiplicatively as the field-gradient term (physically consistent with
-  HGMS capture-force theory, where force ~ H * grad(H)), and beta (now a
-  genuine calibratable Param, not fixed) replaces the fixed 1.2 exponent
-  King's simplified eq. 8.52 used on (rho*chi). The d_char^2.5, u^1.8,
-  Lm^0.8 exponents are carried over from King's eq. 8.52 since that's the
-  only sourced numeric value I have for them; the full model may use
-  different exponents once G and Hs are included explicitly -- treat these
-  as placeholders to recalibrate, not literature-verified constants.
+  where G smoothly approximates min(H, Hs)
+  (G = H below saturation and Hs above saturation). The approximation
+  uses a dimensionless smoothing width of 1e-6 relative to H_ref; it is
+  slightly below the exact minimum near saturation. The susceptibility
+  exponent beta is configurable; the d_char^2.5, u^1.8 and Lm^0.8
+  exponents are carried over from King's simplified eq. 8.52. Treat the
+  reconstructed correlation as requiring calibration.
 
-**UNIT-CONVENTION CAVEAT.** The public Excel/SysCAD parameter tables give
-Met Dynamics' actual working units: H, Hs, G in Tesla; u in m/s; Lm in
-kg/kg; M50, B, beta dimensionless; particle size in **mm** (not m); feed
-mass flow in **t/h**; density in **t/m3**. This property package
-(`mineral_size_psd`) and this unit model both use SI throughout (m, kg/s,
-kg/m3), so **Met Dynamics report feed rates and densities are in t/h and t/m3 and must be converted to kg/s and kg/m3** before
-comparing against or fixing this model's state. Any B/M50/G values
-calibrated from a Met Dynamics/Excel run are tied to that mm/t·h-1/t·m-3
-convention and are not directly portable into this SI implementation
-without either explicit unit conversion at the calibration step or a
-straight refit in SI.
-
-The numerical example data used by the corresponding test are transcribed
-from the Met Dynamics WHIMS example [3]. Its Model theory section is
-login-gated; the exact vendor definition of M was not available.
+King [1], eq. 8.53, reports M50 = 0.01269 and B = 0.348 for the machine
+tested by Dobby and Finch. King describes these parameters as machine-specific.
+The compatibility of King's M50 with this reconstructed, normalized force
+group has not been established. The default reference scales are H_ref = 1 T,
+d_ref = 1 m and u_ref = 1 m/s. The default dimensionless M50 = 1.98683e-14
+is fitted to four in-range Table 3 hematite predictions using B = 0.348 and
+susceptibility exponent 1.2. It is an illustrative fit, not a universal or
+independently validated machine calibration or a verified conversion of
+King's M50. Users should calibrate ``magnetic_cut_point`` for their machine,
+correlation, susceptibility units and reference scales; changing a reference
+scale alone does not establish a calibration.
 
 REFERENCES:
   [1] King, R. P. "8 - Magnetic Separation." In Modeling and Simulation of
@@ -70,30 +56,38 @@ REFERENCES:
 Author: Carolina Tristan
 """
 
-from pyomo.common.config import ConfigBlock, ConfigValue
-from pyomo.environ import Param, Var, log10, units as pyunits
+from pyomo.common.config import ConfigBlock, ConfigValue, In
+from pyomo.environ import Constraint, Param, Var, log10
+from pyomo.environ import units as pyunits
+from pyomo.environ import value
 
 from idaes.core import UnitModelBlockData, declare_process_block_class, useDefault
 from idaes.core.initialization import InitializerBase
 from idaes.core.scaling import CustomScalerBase
 from idaes.core.util.config import is_physical_parameter_block
-import idaes.logger as idaeslog
+from idaes.core.util.exceptions import ConfigurationError
+from idaes.core.util.math import smooth_max
 
-from prommis.psd.core.smooth_functions import EPS_SMOOTH, smooth_clamp
-from prommis.psd.core.unit_utils import declare_factor_source, required_scaling_factor
+from prommis.comminution.core.config_utils import _cfg_float
+from prommis.comminution.core.smooth_functions import EPS_SMOOTH, smooth_clamp
+from prommis.comminution.core.unit_utils import (
+    MASS_FLOW_EPS,
+    declare_factor_source,
+    required_scaling_factor,
+)
 
 __author__ = "Carolina Tristan"
-__all__ = ["WHIMSSeparator"]
+__all__ = [
+    "WHIMSSeparator",
+]
 
-_log = idaeslog.getLogger(__name__)
-
-# Exponents carried over from King [1], eq. 8.52 -- see the module
-# docstring's caveat: sourced for a SIMPLIFIED version of the correlation
-# that omits G and Hs, so treat these as placeholders pending recalibration
-# against own test data, not verified constants of the full model.
+# Exponents carried over from King [1], eq. 8.52.
 _EXP_DP = 2.5
 _EXP_U = 1.8
 _EXP_LM = 0.8
+
+_DEFAULT_MAGNETIC_CUT_POINT = 1.98683e-14
+
 
 # Relative floor added to M/M50 to keep R_M's equation finite as M -> 0
 # (e.g. a fully non-magnetic gangue mineral, rho*chi -> 0) during
@@ -107,7 +101,7 @@ class WHIMSSeparatorScaler(CustomScalerBase):
     """Scaler for the WHIMS separator.
 
     Delegates variable scaling for the three attached state blocks to each
-    block's own default scaler (``MineralSizePSDScaler``) via
+    block's own default scaler (``SolidPSDScaler``) via
     ``call_submodel_scaler_method``, then derives factors for the mass
     balance Constraints from those declared flow factors via
     ``required_scaling_factor``.
@@ -129,20 +123,20 @@ class WHIMSSeparatorScaler(CustomScalerBase):
             )
         for t in model.flowsheet().time:
             for k in model.config.property_package.size_interval_set:
-                for j in model.config.property_package.solid_component_set:
+                for j in model.config.property_package.sized_solid_list:
                     self.set_variable_scaling_factor(
                         model.recovery[t, k, j],
                         self.RECOVERY_SCALING_FACTOR,
                         overwrite=overwrite,
                     )
                     self.set_variable_scaling_factor(
-                        model.recovery_M[t, k, j],
+                        model.magnetic_recovery[t, k, j],
                         self.RECOVERY_SCALING_FACTOR,
                         overwrite=overwrite,
                     )
 
     def constraint_scaling_routine(
-        self, model, overwrite: bool = False, submodel_scalers: dict = None
+        self, model, overwrite: bool = False, submodel_scalers: dict | None = None
     ):
         for state_name in ("feed_state", "mags_state", "nonmags_state"):
             self.call_submodel_scaler_method(
@@ -156,8 +150,8 @@ class WHIMSSeparatorScaler(CustomScalerBase):
         pp = model.config.property_package
         for t in tset:
             for k in pp.size_interval_set:
-                for j in pp.solid_component_set:
-                    feed_var = model.feed_state[t].flow_mass_size_comp[k, j]
+                for j in pp.sized_solid_list:
+                    feed_var = model.feed_state[t].flow_mass_sized_comp_size[j, k]
                     sf = required_scaling_factor(self, feed_var)
                     self.set_constraint_scaling_factor(
                         model.mags_solid_balance[t, k, j], sf, overwrite=overwrite
@@ -166,7 +160,7 @@ class WHIMSSeparatorScaler(CustomScalerBase):
                         model.nonmags_solid_balance[t, k, j], sf, overwrite=overwrite
                     )
                     self.set_constraint_scaling_factor(
-                        model.recovery_M_eqn[t, k, j],
+                        model.magnetic_recovery_eqn[t, k, j],
                         1.0 / self.RECOVERY_SCALING_FACTOR,
                         overwrite=overwrite,
                     )
@@ -181,12 +175,13 @@ class WHIMSSeparatorInitializer(InitializerBase):
     """Initializer for the WHIMS separator.
 
     Both recovery equations depend only on fixed parameters (chi, rho, H,
-    Hs, G, beta, u, Lm, M50, B, Rp) -- not on any flow -- so they're
+    Hs, beta, u, Lm, M50, B, physical_entrapment_recovery) -- not on any flow -- so they're
     evaluated directly rather than solved iteratively:
 
       1. Initialize ``feed_state`` via its own default initializer.
-      2. Evaluate ``M``, then ``recovery_M`` (eq. 8.53), then total
-         ``recovery = clip(recovery_M + Rp, 0, 1)`` directly from current
+      2. Evaluate ``M``, then ``magnetic_recovery`` (eq. 8.53), then total
+         ``recovery = clip(magnetic_recovery +
+         physical_entrapment_recovery, 0, 1)`` directly from current
          parameter values for every (size, mineral) cell.
       3. Propagate ``mags_state`` / ``nonmags_state`` from
          ``recovery * feed_state`` directly, then hand off to the caller's
@@ -205,11 +200,10 @@ class WHIMSSeparatorInitializer(InitializerBase):
 
         for t in tset:
             for k in pp.size_interval_set:
-                for j in pp.solid_component_set:
-                    # M = value(model.M[t, k, j])
-                    # B = value(model.B)
-                    # M50 = value(model.M50)
-                    Rp = value(model.Rp[k])
+                for j in pp.sized_solid_list:
+                    physical_recovery = value(
+                        model.physical_entrapment_recovery[k]
+                    )
 
                     r_m_raw = value(
                         0.5
@@ -219,18 +213,51 @@ class WHIMSSeparatorInitializer(InitializerBase):
                         )
                     )
                     r_m = smooth_clamp(r_m_raw, 0.0, 1.0, eps=EPS_SMOOTH)
-                    model.recovery_M[t, k, j].set_value(r_m)
+                    model.magnetic_recovery[t, k, j].set_value(r_m)
 
-                    r_total = smooth_clamp(r_m + Rp, 0.0, 1.0, eps=EPS_SMOOTH)
+                    r_total = smooth_clamp(
+                        r_m + physical_recovery, 0.0, 1.0, eps=EPS_SMOOTH
+                    )
                     model.recovery[t, k, j].set_value(r_total)
 
-                    feed_val = value(model.feed_state[t].flow_mass_size_comp[k, j])
-                    model.mags_state[t].flow_mass_size_comp[k, j].set_value(
+                    feed_val = value(
+                        model.feed_state[t].flow_mass_sized_comp_size[j, k]
+                    )
+                    model.mags_state[t].flow_mass_sized_comp_size[j, k].set_value(
                         r_total * feed_val
                     )
-                    model.nonmags_state[t].flow_mass_size_comp[k, j].set_value(
+                    model.nonmags_state[t].flow_mass_sized_comp_size[j, k].set_value(
                         (1 - r_total) * feed_val
                     )
+
+            sized = [(j, k) for j in pp.sized_solid_list for k in pp.size_interval_set]
+            total_in = sum(
+                value(model.feed_state[t].flow_mass_sized_comp_size[j, k])
+                for j, k in sized
+            )
+            total_mags = sum(
+                value(model.recovery[t, k, j])
+                * value(model.feed_state[t].flow_mass_sized_comp_size[j, k])
+                for j, k in sized
+            )
+            r_all = total_mags / (total_in + value(MASS_FLOW_EPS))
+            for name in (
+                "flow_mass_liquid_comp",
+                "flow_mass_unsized_comp",
+                "flow_mass_vapor_comp",
+            ):
+                feed_var = getattr(model.feed_state[t], name, None)
+                if feed_var is None:
+                    continue
+                for i in feed_var:
+                    feed_val = value(feed_var[i])
+                    getattr(model.mags_state[t], name)[i].set_value(r_all * feed_val)
+                    getattr(model.nonmags_state[t], name)[i].set_value(
+                        (1 - r_all) * feed_val
+                    )
+            for st in (model.mags_state[t], model.nonmags_state[t]):
+                st.temperature.set_value(value(model.feed_state[t].temperature))
+                st.pressure.set_value(value(model.feed_state[t].pressure))
         return None
 
 
@@ -240,17 +267,32 @@ class WHIMSSeparatorData(UnitModelBlockData):
     Wet High-Intensity Magnetic Separator (WHIMS) unit model.
 
     Splits a mineral-by-size solid feed stream (a
-    :class:`mineral_size_psd.MineralSizePSDStateBlock`) into a Magnetics
+    :class:`solid_psd_properties.SolidPSDStateBlock`) into a Magnetics
     stream and a Non-Magnetics stream, using the Dobby & Finch recovery
     correlation (magnetic capture, eq. 8.53) plus a physical-entrapment
-    term Rp, combined additively (R_T = R_M + Rp), computed independently
-    for every (size interval, mineral) cell of the joint
-    ``flow_mass_size_comp`` state.
+    term ``physical_entrapment_recovery``, combined additively
+    (R_T = magnetic_recovery + physical_entrapment_recovery), computed independently
+    for every (size interval, sized solid component) cell of the
+    ``flow_mass_sized_comp_size`` state. Liquid, unsized-solid, and vapor
+    components follow the overall solid recovery; temperature and pressure
+    are passed through unchanged.
 
     Ports:
         feed          (inlet)
         magnetics     (outlet)
         non_magnetics (outlet)
+
+    Configuration:
+
+        - ``property_package``: The property package to use for the solid PSD properties.
+        - ``magnetic_field_strength``: The applied magnetic field strength H (T).
+        - ``saturation_field_strength``: The saturation magnetic field strength Hs (T).
+        - ``slurry_velocity``: The average slurry velocity through the matrix u (m/s).
+        - ``matrix_loading``: The matrix loading Lm (kg/kg), which is the ratio of the mass of magnetic solids to the mass of matrix in the separation chamber.
+        - ``magnetic_cut_point``: Positive dimensionless M50. The default is
+          an illustrative hematite fit, not a universal machine calibration.
+        - ``recovery_slope``: The slope of the recovery curve B (dimensionless).
+        - ``susceptibility_exponent``: The exponent for the susceptibility (dimensionless).
     """
 
     default_scaler = WHIMSSeparatorScaler
@@ -271,11 +313,82 @@ class WHIMSSeparatorData(UnitModelBlockData):
         ConfigValue(
             default=useDefault,
             domain=is_physical_parameter_block,
-            description="Mineral-by-size PSD property package "
-            "(mineral_size_psd.MineralSizePSDParameterBlock)",
-            doc="Must expose `size_interval_set`, `solid_component_set`, and "
-            "`d_char[k]`, and build state blocks with a joint "
-            "`flow_mass_size_comp[k, j]` state Var.",
+            description="Slurry PSD property package "
+            "(solid_psd_properties.SolidPSDParameterBlock)",
+            doc="Must expose `size_interval_set`, `sized_solid_list`, and "
+            "`size_char[k]`, and build state blocks with a "
+            "`flow_mass_sized_comp_size[j, k]` state Var.",
+        ),
+    )
+    CONFIG.declare(
+        "magnetic_field_strength",
+        ConfigValue(
+            default=1.0,
+            domain=float,
+            description="Applied magnetic field strength H (T).",
+            doc="Initial value of the mutable Param `magnetic_field_strength`; it can be changed "
+            "after build.",
+        ),
+    )
+    CONFIG.declare(
+        "saturation_field_strength",
+        ConfigValue(
+            default=2.0,
+            domain=float,
+            description="Saturation magnetic field strength Hs (T).",
+            doc="Initial value of the mutable Param `saturation_field_strength`; it can be changed "
+            "after build.",
+        ),
+    )
+    CONFIG.declare(
+        "slurry_velocity",
+        ConfigValue(
+            default=0.05,
+            domain=float,
+            description="Average slurry velocity through the matrix u (m/s).",
+            doc="Initial value of the mutable Param `slurry_velocity`; it can be changed "
+            "after build.",
+        ),
+    )
+    CONFIG.declare(
+        "matrix_loading",
+        ConfigValue(
+            default=0.05,
+            domain=float,
+            description="Matrix loading Lm (kg/kg).",
+            doc="Initial value of the mutable Param `matrix_loading`; it can be changed "
+            "after build.",
+        ),
+    )
+    CONFIG.declare(
+        "magnetic_cut_point",
+        ConfigValue(
+            default=_DEFAULT_MAGNETIC_CUT_POINT,
+            domain=float,
+            description="Magnetic cut point M50 (dimensionless).",
+            doc="Positive M50. The default is a fit to Table 3 hematite "
+            "predictions for the default reference scales and exponents; "
+            "calibrate for the intended machine and operating conditions.",
+        ),
+    )
+    CONFIG.declare(
+        "recovery_slope",
+        ConfigValue(
+            default=0.348,
+            domain=float,
+            description="Recovery-curve slope B (dimensionless).",
+            doc="Initial value of the mutable Param `recovery_slope`; it can be changed "
+            "after build.",
+        ),
+    )
+    CONFIG.declare(
+        "susceptibility_exponent",
+        ConfigValue(
+            default=1.2,
+            domain=float,
+            description="Susceptibility exponent beta (dimensionless).",
+            doc="Initial value of the mutable Param `susceptibility_exponent`; it can be changed "
+            "after build.",
         ),
     )
     CONFIG.declare(
@@ -292,9 +405,17 @@ class WHIMSSeparatorData(UnitModelBlockData):
     def build(self):
         super().build()
 
+        cut_point = self.config.magnetic_cut_point
+        if cut_point is None:
+            raise ConfigurationError(
+                f"{self.name}: magnetic_cut_point is required; supply a positive "
+                "M50 calibrated for the correlation and reference scales."
+            )
+        cut_point = _cfg_float(cut_point, "magnetic_cut_point", positive=True)
+
         pp = self.config.property_package
         size_set = pp.size_interval_set
-        mineral_set = pp.solid_component_set
+        mineral_set = pp.sized_solid_list
         tset = self.flowsheet().time
 
         # --------------------------------------------------------------
@@ -344,59 +465,49 @@ class WHIMSSeparatorData(UnitModelBlockData):
         # --------------------------------------------------------------
         # WHIMS operating parameters
         # --------------------------------------------------------------
-        self.H = Param(
-            initialize=1.0,
+        self.magnetic_field_strength = Param(
+            initialize=self.config.magnetic_field_strength,
             mutable=True,
             units=pyunits.T,
             doc="Applied magnetic field strength, H",
         )
-        self.Hs = Param(
-            initialize=2.0,
+        self.saturation_field_strength = Param(
+            initialize=self.config.saturation_field_strength,
             mutable=True,
             units=pyunits.T,
             doc="Saturation magnetic field strength, Hs",
         )
-        self.G = Param(
-            initialize=1.0,
-            mutable=True,
-            units=pyunits.T,
-            doc="Magnetic field gradient, G (T)",
-        )
-        self.u = Param(
-            initialize=0.05,
+        self.slurry_velocity = Param(
+            initialize=self.config.slurry_velocity,
             mutable=True,
             units=pyunits.m / pyunits.s,
             doc="Average slurry velocity through the matrix, u",
         )
-        self.Lm = Param(
-            initialize=0.05,
+        self.matrix_loading = Param(
+            initialize=self.config.matrix_loading,
             mutable=True,
             units=pyunits.dimensionless,
             doc="Matrix loading Lm = ratio of mass of magnetic solids to "
             "mass of matrix in the separation chamber (kg/kg).",
         )
-        self.M50 = Param(
-            initialize=1.269e-2,
+        self.magnetic_cut_point = Param(
+            initialize=cut_point,
             mutable=True,
             units=pyunits.dimensionless,
-            doc="Magnetic cut point. Literature example value -- see "
-            "UNIT-CONVENTION CAVEAT before trusting this number here.",
+            doc="Magnetic cut point, M50 (dimensionless) at which the recovery is 0.5.",
         )
-        self.B = Param(
-            initialize=0.348,
+        self.recovery_slope = Param(
+            initialize=self.config.recovery_slope,
             mutable=True,
             units=pyunits.dimensionless,
-            doc="Recovery-curve slope (coefficient of the log term). "
-            "Literature example value -- see UNIT-CONVENTION CAVEAT.",
+            doc="Recovery-curve slope (coefficient of the log term), B. ",
         )
-        self.beta = Param(
-            initialize=1.2,
+        self.susceptibility_exponent = Param(
+            initialize=self.config.susceptibility_exponent,
             mutable=True,
             units=pyunits.dimensionless,
-            doc="Susceptibility exponent, confirmed real input "
-            "(SysCAD 'SusceptibilityExponent / Beta'). Default 1.2 "
-            "carried over from King's simplified fixed-exponent example "
-            "-- calibrate against your own test data.",
+            doc="Susceptibility exponent. Default 1.2 "
+            "carried over from King's model.",
         )
 
         # --------------------------------------------------------------
@@ -419,27 +530,27 @@ class WHIMSSeparatorData(UnitModelBlockData):
             units=pyunits.kg / pyunits.m**3,
             doc="Mineral density, rho[k, j] (kg/m3)",
         )
-        self.Rp = Param(
+        self.physical_entrapment_recovery = Param(
             size_set,
             initialize=0.0,
             mutable=True,
-            # bounds=(0, 1),
             units=pyunits.dimensionless,
-            doc="Fraction recovered to magnetics by physical entrapment, " "Rp[k]",
+            doc="Fraction recovered to magnetics by physical entrapment "
+            "per size interval, R_p[k].",
         )
 
         # --------------------------------------------------------------
         # Recovery variables: magnetic-capture-only R_M, and total R_T
         # (named `recovery`).
         # --------------------------------------------------------------
-        self.recovery_M = Var(
+        self.magnetic_recovery = Var(
             tset,
             size_set,
             mineral_set,
             initialize=0.5,
             bounds=(0, 1),
             units=pyunits.dimensionless,
-            doc="Magnetically-captured recovery fraction, R_M (eq. 8.53), "
+            doc="Magnetically-captured recovery fraction (eq. 8.53), "
             "per (size interval, mineral).",
         )
         self.recovery = Var(
@@ -449,33 +560,39 @@ class WHIMSSeparatorData(UnitModelBlockData):
             initialize=0.5,
             bounds=(0, 1),
             units=pyunits.dimensionless,
-            doc="Total recovery to magnetics, R_T = clip(R_M + Rp, 0, 1), "
+            doc="Total recovery to magnetics, clip(magnetic_recovery + "
+            "physical_entrapment_recovery, 0, 1), "
             "per (size interval, mineral).",
         )
-
-        def _field_function(b):
-            # Smooth saturation-limited field: -> H for H << Hs, -> Hs for
-            # H >> Hs. Own construction (see module docstring caveat).
-            return b.H * b.Hs / (b.H + b.Hs)
 
         @self.Expression(
             tset,
             size_set,
             mineral_set,
-            doc="Magnetic force group M -- best-effort reconstruction, "
-            "see module docstring caveat on exact functional form.",
+            doc="Magnetic force group M",
+        )
+        def G(b, t, k, j):
+            h = b.magnetic_field_strength / b.H_ref
+            hs = b.saturation_field_strength / b.H_ref
+            return b.H_ref * h * hs / smooth_max(h, hs, eps=EPS_SMOOTH)
+
+        @self.Expression(
+            tset,
+            size_set,
+            mineral_set,
+            doc="Magnetic force group M",
         )
         def M(b, t, k, j):
-            H_star = _field_function(b) / b.H_ref
-            d_star = pp.d_char[k] / b.d_ref
-            u_star = b.u / b.u_ref
+            H_star = b.magnetic_field_strength / b.H_ref
+            d_star = pp.size_char[k] / b.d_ref
+            u_star = b.slurry_velocity / b.u_ref
             rhochi = b.rho[k, j] * b.chi[k, j]  # dimensionless: kg/m3 * m3/kg
             return (
                 H_star
-                * b.G
-                * rhochi**b.beta
+                * (b.G[t, k, j] / b.H_ref)
+                * rhochi**b.susceptibility_exponent
                 * d_star**_EXP_DP
-                / (u_star**_EXP_U * b.Lm**_EXP_LM)
+                / (u_star**_EXP_U * b.matrix_loading**_EXP_LM)
             )
 
         # --------------------------------------------------------------
@@ -488,24 +605,31 @@ class WHIMSSeparatorData(UnitModelBlockData):
             mineral_set,
             doc="Magnetic-capture recovery, eq. 8.53",
         )
-        def recovery_M_eqn(b, t, k, j):
-            r_raw = 0.5 + b.B * log10((b.M[t, k, j] + _EPS_LOG) / b.M50)
-            return b.recovery_M[t, k, j] == smooth_clamp(
+        def magnetic_recovery_eqn(b, t, k, j):
+            r_raw = 0.5 + b.recovery_slope * log10(
+                b.M[t, k, j] / b.magnetic_cut_point + _EPS_LOG
+            )
+            return b.magnetic_recovery[t, k, j] == smooth_clamp(
                 r_raw, 0.0, 1.0, eps=EPS_SMOOTH
             )
 
         # --------------------------------------------------------------
-        # R_T = clip(R_M + Rp, 0, 1)
+        # R_T = clip(magnetic_recovery + physical_entrapment_recovery, 0, 1)
         # --------------------------------------------------------------
         @self.Constraint(
             tset,
             size_set,
             mineral_set,
-            doc="Total recovery R_T = clip(R_M + Rp, 0, 1)",
+            doc="Total recovery R_T = clip(magnetic_recovery + "
+            "physical_entrapment_recovery, 0, 1)",
         )
         def recovery_eqn(b, t, k, j):
             return b.recovery[t, k, j] == smooth_clamp(
-                b.recovery_M[t, k, j] + b.Rp[k], 0.0, 1.0, eps=EPS_SMOOTH
+                b.magnetic_recovery[t, k, j]
+                + b.physical_entrapment_recovery[k],
+                0.0,
+                1.0,
+                eps=EPS_SMOOTH,
             )
 
         # --------------------------------------------------------------
@@ -518,8 +642,8 @@ class WHIMSSeparatorData(UnitModelBlockData):
             doc="Magnetics solid mass flow per (size, mineral)",
         )
         def mags_solid_balance(b, t, k, j):
-            return b.mags_state[t].flow_mass_size_comp[k, j] == (
-                b.recovery[t, k, j] * b.feed_state[t].flow_mass_size_comp[k, j]
+            return b.mags_state[t].flow_mass_sized_comp_size[j, k] == (
+                b.recovery[t, k, j] * b.feed_state[t].flow_mass_sized_comp_size[j, k]
             )
 
         @self.Constraint(
@@ -530,8 +654,9 @@ class WHIMSSeparatorData(UnitModelBlockData):
         )
         def nonmags_solid_balance(b, t, k, j):
             return (
-                b.nonmags_state[t].flow_mass_size_comp[k, j]
-                == (1 - b.recovery[t, k, j]) * b.feed_state[t].flow_mass_size_comp[k, j]
+                b.nonmags_state[t].flow_mass_sized_comp_size[j, k]
+                == (1 - b.recovery[t, k, j])
+                * b.feed_state[t].flow_mass_sized_comp_size[j, k]
             )
 
         # --------------------------------------------------------------
@@ -539,10 +664,61 @@ class WHIMSSeparatorData(UnitModelBlockData):
         # --------------------------------------------------------------
         @self.Expression(tset, doc="Overall (mass-weighted) total recovery")
         def overall_recovery(b, t):
-            total_in = b.feed_state[t].flow_mass
-            total_mags = sum(
-                b.recovery[t, k, j] * b.feed_state[t].flow_mass_size_comp[k, j]
+            total_in = sum(
+                b.feed_state[t].flow_mass_sized_comp_size[j, k]
                 for k in size_set
                 for j in mineral_set
             )
-            return total_mags / (total_in + pp.flow_eps)
+            total_mags = sum(
+                b.recovery[t, k, j] * b.feed_state[t].flow_mass_sized_comp_size[j, k]
+                for k in size_set
+                for j in mineral_set
+            )
+            return total_mags / (total_in + MASS_FLOW_EPS)
+
+        # --------------------------------------------------------------
+        # Non-PSD streams: liquids, unsized solids, and vapors follow the
+        # overall solid recovery; T and P pass through.
+        # --------------------------------------------------------------
+        def _follows_solids(name, index_set, doc):
+            def rule(b, t, i):
+                return b.mags_state[t].component(name)[i] == (
+                    b.overall_recovery[t] * b.feed_state[t].component(name)[i]
+                )
+
+            def rule_nm(b, t, i):
+                return b.nonmags_state[t].component(name)[i] == (
+                    (1 - b.overall_recovery[t]) * b.feed_state[t].component(name)[i]
+                )
+
+            self.add_component(
+                f"mags_{name}_balance", Constraint(tset, index_set, rule=rule, doc=doc)
+            )
+            self.add_component(
+                f"nonmags_{name}_balance",
+                Constraint(tset, index_set, rule=rule_nm, doc=doc),
+            )
+
+        _follows_solids(
+            "flow_mass_liquid_comp", pp.liquid_list, "Liquid split with solids"
+        )
+        if pp.unsized_solid_list:
+            _follows_solids(
+                "flow_mass_unsized_comp",
+                pp.unsized_solid_list,
+                "Unsized solid split with solids",
+            )
+        if pp.vapor_list:
+            _follows_solids(
+                "flow_mass_vapor_comp", pp.vapor_list, "Vapor split with solids"
+            )
+
+        @self.Constraint(tset, ["mags", "nonmags"], doc="Outlet temperature")
+        def temperature_eqn(b, t, s):
+            return (
+                getattr(b, f"{s}_state")[t].temperature == b.feed_state[t].temperature
+            )
+
+        @self.Constraint(tset, ["mags", "nonmags"], doc="Outlet pressure")
+        def pressure_eqn(b, t, s):
+            return getattr(b, f"{s}_state")[t].pressure == b.feed_state[t].pressure

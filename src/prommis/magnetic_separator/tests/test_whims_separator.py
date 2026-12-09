@@ -6,177 +6,568 @@
 #####################################################################################################
 """Tests for the mineral-by-size WHIMS separator.
 
-The input and magnetics-product arrays are transcribed from the Met Dynamics
-WHIMS example [3]. The fitted M50 is specific to the current reconstructed
-force expression; it is not a value reported by that source.
-
-References:
-    [1] King, R. P. "8 - Magnetic Separation." In Modeling and Simulation of
-        Mineral Processing Systems. Butterworth-Heinemann, 2001.
-        https://doi.org/10.1016/B978-0-08-051184-9.50012-2
-    [2] Dobby, G. and J. A. Finch. "Capture of Mineral Particles in a High
-        Gradient Magnetic Field." Powder Technology 17, no. 1 (1977): 73-82.
-        https://doi.org/10.1016/0032-5910(77)85044-4
-    [3] Met Dynamics. "WHIMS (Dobby and Finch)."
-        https://wiki.metdynamics.com.au/view/WHIMS_(Dobby_and_Finch)
+The reference cases use Dobby and Finch, "An Empirical Model of
+Capture in a High Gradient Magnetic Separator and Its Use in Performance
+Prediction", AIME preprint 77-B-87 (1977), Tables 2, 3 and 5.
 """
 
-from pyomo.environ import ConcreteModel, value
+import math
+
+from pyomo.environ import ConcreteModel, units, value
+from pyomo.util.check_units import assert_units_equivalent
 
 from idaes.core import FlowsheetBlock
+from idaes.core.util.exceptions import ConfigurationError
 from idaes.core.util.scaling import get_scaling_factor
 
 import pytest
-from prommis.psd.properties.mineral_size_psd import MineralSizePSDParameterBlock
 
+from prommis.comminution.properties.solid_psd_properties import SolidPSDParameterBlock
 from prommis.magnetic_separator.whims_separator import (
     WHIMSSeparator,
     WHIMSSeparatorScaler,
 )
 
-MINERALS = ("Ore1", "Ore2", "Ore3", "Ore4", "Ore5")
-FEED_TPH = (
-    (2.02, 1.55, 2.33, 6.98, 2.64),
-    (0.79, 0.61, 0.92, 2.75, 1.04),
-    (2.37, 1.82, 2.73, 8.19, 3.09),
-    (3.37, 2.59, 3.89, 11.66, 4.40),
-    (3.52, 2.71, 4.07, 12.20, 4.61),
-    (0.94, 0.72, 1.08, 3.24, 1.22),
+
+@pytest.mark.unit
+def test_cut_point_default_override_and_validation():
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[1e-3, 2e-3],
+        sized_solid_component_list=["Ore"],
+        solid_density={"Ore": 2700.0},
+    )
+    model.fs.default = WHIMSSeparator(property_package=model.fs.properties)
+    assert value(model.fs.default.magnetic_cut_point) == pytest.approx(
+        _hematite_reference_cut_point(), rel=1e-5, abs=0
+    )
+    with pytest.raises(ConfigurationError, match="magnetic_cut_point is required"):
+        model.fs.missing = WHIMSSeparator(
+            property_package=model.fs.properties, magnetic_cut_point=None
+        )
+    model.fs.calibrated = WHIMSSeparator(
+        property_package=model.fs.properties, magnetic_cut_point=1e-8
+    )
+    assert value(model.fs.calibrated.magnetic_cut_point) == pytest.approx(
+        1e-8, rel=1e-12, abs=0
+    )
+    for i, invalid in enumerate((0, -1, float("nan"), float("inf"))):
+        with pytest.raises(ConfigurationError, match="magnetic_cut_point"):
+            model.fs.add_component(
+                f"invalid_{i}",
+                WHIMSSeparator(
+                    property_package=model.fs.properties, magnetic_cut_point=invalid
+                ),
+            )
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "field,saturation",
+    [
+        (0.0, 0.0),
+        (0.0, 1.0),
+        (0.2, 1.0),
+        (0.999, 1.0),
+        (1.0, 1.0),
+        (1.001, 1.0),
+        (2.0, 1.0),
+        (1.0, 0.0),
+    ],
 )
-MAGNETICS_PRODUCT_TPH = (
-    (1.57, 0.40, 0.01, 0.03, 0.01),
-    (0.79, 0.31, 0.08, 0.03, 0.01),
-    (2.37, 1.11, 0.53, 0.16, 0.06),
-    (3.37, 1.84, 1.14, 1.04, 0.13),
-    (3.52, 2.15, 1.53, 2.11, 0.18),
-    (0.94, 0.64, 0.51, 0.86, 0.06),
-)
-SIZE_EDGES_MM = (0.0, 0.011, 0.015, 0.021, 0.028, 0.035, 0.050)
-ORE_DENSITIES_T_M3 = (4.60, 4.60, 4.50, 4.50, 4.30)
-ORE_SUSCEPTIBILITIES_M3_KG = (5.9e-2, 3.7e-3, 4.1e-4, 1.4e-4, 0.0)
-PHYSICAL_RECOVERY = (0.01, 0.01, 0.02, 0.03, 0.04, 0.05)
-# Effective fit for this example using the reconstructed magnetic-force term
-# with G=1; it is not a vendor-calibrated parameter.
-FITTED_M50 = 5.086829e-10
+def test_saturated_field_in_magnetic_force_group(field, saturation):
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[1e-3, 2e-3],
+        sized_solid_component_list=["Ore"],
+        solid_density={"Ore": 2700.0},
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties, magnetic_cut_point=1e-8
+    )
+    unit.magnetic_field_strength.set_value(field)
+    unit.saturation_field_strength.set_value(saturation)
+    # A non-default reference checks the normalization rather than hiding it.
+    unit.H_ref.set_value(2.0)
+    assert_units_equivalent(unit.M[0, 0, "Ore"], units.dimensionless)
+
+    size_factor = (value(model.fs.properties.size_char[0]) / value(unit.d_ref)) ** 2.5
+    velocity_factor = (value(unit.slurry_velocity) / value(unit.u_ref)) ** 1.8
+    susceptibility = value(unit.rho[0, "Ore"] * unit.chi[0, "Ore"])
+    other_factors = (
+        susceptibility ** value(unit.susceptibility_exponent)
+        * size_factor
+        / (velocity_factor * value(unit.matrix_loading) ** 0.8)
+    )
+    expected = field * min(field, saturation) / value(unit.H_ref) ** 2
+    assert value(unit.M[0, 0, "Ore"]) >= 0
+    assert value(unit.M[0, 0, "Ore"]) / other_factors == pytest.approx(
+        expected, abs=1e-6
+    )
 
 
 @pytest.mark.unit
 def test_whims_scaling_routines():
     model = ConcreteModel()
     model.fs = FlowsheetBlock(dynamic=False)
-    model.fs.properties = MineralSizePSDParameterBlock(
+    model.fs.properties = SolidPSDParameterBlock(
         size_edges=[1e-3, 2e-3, 4e-3],
-        component_list=["Ore1", "Ore2"],
+        sized_solid_component_list=["Ore1", "Ore2"],
+        solid_density={"Ore1": 4600.0, "Ore2": 4600.0},
     )
-    model.fs.unit = WHIMSSeparator(property_package=model.fs.properties)
+    model.fs.unit = WHIMSSeparator(
+        property_package=model.fs.properties, magnetic_cut_point=1e-8
+    )
     unit = model.fs.unit
     scaler = WHIMSSeparatorScaler()
 
     scaler.variable_scaling_routine(unit)
 
-    feed_flow = unit.feed_state[0].flow_mass_size_comp[0, "Ore1"]
+    feed_flow = unit.feed_state[0].flow_mass_sized_comp_size["Ore1", 0]
     feed_factor = get_scaling_factor(feed_flow)
     assert feed_factor is not None and feed_factor > 0
     for size in model.fs.properties.size_interval_set:
-        for mineral in model.fs.properties.solid_component_set:
+        for mineral in model.fs.properties.sized_solid_list:
             assert get_scaling_factor(unit.recovery[0, size, mineral]) == pytest.approx(
                 scaler.RECOVERY_SCALING_FACTOR
             )
             assert get_scaling_factor(
-                unit.recovery_M[0, size, mineral]
+                unit.magnetic_recovery[0, size, mineral]
             ) == pytest.approx(scaler.RECOVERY_SCALING_FACTOR)
 
     scaler.constraint_scaling_routine(unit)
 
     for size in model.fs.properties.size_interval_set:
-        for mineral in model.fs.properties.solid_component_set:
+        for mineral in model.fs.properties.sized_solid_list:
             assert get_scaling_factor(
                 unit.mags_solid_balance[0, size, mineral]
             ) == pytest.approx(
                 get_scaling_factor(
-                    unit.feed_state[0].flow_mass_size_comp[size, mineral]
+                    unit.feed_state[0].flow_mass_sized_comp_size[mineral, size]
                 )
             )
             assert get_scaling_factor(
                 unit.nonmags_solid_balance[0, size, mineral]
             ) == pytest.approx(
                 get_scaling_factor(
-                    unit.feed_state[0].flow_mass_size_comp[size, mineral]
+                    unit.feed_state[0].flow_mass_sized_comp_size[mineral, size]
                 )
             )
             assert get_scaling_factor(
-                unit.recovery_M_eqn[0, size, mineral]
+                unit.magnetic_recovery_eqn[0, size, mineral]
             ) == pytest.approx(1.0 / scaler.RECOVERY_SCALING_FACTOR)
             assert get_scaling_factor(
                 unit.recovery_eqn[0, size, mineral]
             ) == pytest.approx(1.0 / scaler.RECOVERY_SCALING_FACTOR)
 
 
-def test_whims_separator_with_dobby_finch_example_data():
+@pytest.mark.unit
+@pytest.mark.parametrize("physical_recovery", [(0.0, 0.0), (0.03, 0.07)])
+def test_whims_synthetic_parameters(physical_recovery):
+    """Check a synthetic example against the unsmoothed recovery equation.
+
+    With H=1 T, Hs=2 T, and 1 SI unit reference scales, G=min(H,Hs)=1 T.
+    For d=sqrt(0.0005*0.001) m and chi=0.01 m^3/kg, the dimensionless
+    group is 1*(2700*0.01)^1.2*d^2.5/(0.05^1.8*0.05^0.8)
+    = 0.00167504705308. With M50=0.01269 and B=0.348, recovery is
+    0.5 + 0.348*log10(0.00167504705308/0.01269) = 0.193956755387.
+    Other entries use the same calculation with geometric-mean bin sizes,
+    clamped to [0, 1]. These are synthetic inputs, not empirical validation.
+    """
     model = ConcreteModel()
     model.fs = FlowsheetBlock(dynamic=False)
-    model.fs.properties = MineralSizePSDParameterBlock(
-        size_edges=[edge * 1e-3 for edge in SIZE_EDGES_MM],
-        bottom_size=0.0055e-3,
-        component_list=list(MINERALS),
+    minerals = ("Nonmagnetic", "Weak", "Medium", "Strong")
+    susceptibilities = (0.0, 0.01, 0.1, 1.0)  # m^3/kg
+    feed = ((0.4, 0.3, 0.2, 0.1), (0.0, 0.6, 0.5, 0.4))  # kg/s
+    magnetic_recovery = (
+        (0.0, 0.193956755387, 0.611556755387, 1.0),
+        (0.0, 0.455852851614, 0.873452851614, 1.0),
     )
-    model.fs.unit = WHIMSSeparator(property_package=model.fs.properties)
-    unit = model.fs.unit
-
-    for parameter, setting in {
-        "H": 0.210,
-        "Hs": 0.210,
-        "u": 0.156,
-        "Lm": 0.084,
-        "M50": FITTED_M50,
-        "B": 0.413,
-        "beta": 1.044,
-    }.items():
-        getattr(unit, parameter).set_value(setting)
-
-    for mineral, density, susceptibility in zip(
-        MINERALS, ORE_DENSITIES_T_M3, ORE_SUSCEPTIBILITIES_M3_KG
-    ):
-        for size in model.fs.properties.size_interval_set:
-            # The example gives one density per ore, so reuse it for each size.
-            unit.rho[size, mineral].set_value(density * 1000)
-            unit.chi[size, mineral].set_value(susceptibility)
-
-    for size, recovery in enumerate(PHYSICAL_RECOVERY):
-        unit.Rp[size].set_value(recovery)
-        for mineral, flow_tph in zip(MINERALS, FEED_TPH[size]):
-            unit.feed_state[0].flow_mass_size_comp[size, mineral].fix(
-                flow_tph * 1000 / 3600
-            )
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[0.0005, 0.001, 0.002],
+        sized_solid_component_list=list(minerals),
+        solid_density={mineral: 2700.0 for mineral in minerals},
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties, magnetic_cut_point=0.01269
+    )
+    for k in model.fs.properties.size_interval_set:
+        unit.physical_entrapment_recovery[k].set_value(physical_recovery[k])
+        for i, mineral in enumerate(minerals):
+            unit.chi[k, mineral].set_value(susceptibilities[i])
+            unit.feed_state[0].flow_mass_sized_comp_size[mineral, k].fix(feed[k][i])
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
 
     unit.default_initializer().initialize(unit)
 
-    for mineral, expected_tph in zip(MINERALS, (13.01, 10.00, 15.02, 45.02, 17.00)):
-        assert value(unit.feed_state[0].flow_mass_comp[mineral]) == pytest.approx(
-            expected_tph * 1000 / 3600
+    for k in model.fs.properties.size_interval_set:
+        for i, mineral in enumerate(minerals):
+            expected_rm = magnetic_recovery[k][i]
+            expected_recovery = min(1.0, expected_rm + physical_recovery[k])
+            expected_mags = feed[k][i] * expected_recovery
+            expected_nonmags = feed[k][i] - expected_mags
+            # A 1e-6 recovery tolerance accommodates the model's smooth
+            # field and clamp approximations to these exact clipped values.
+            assert value(unit.magnetic_recovery[0, k, mineral]) == pytest.approx(
+                expected_rm, rel=0, abs=1e-6
+            )
+            assert value(unit.recovery[0, k, mineral]) == pytest.approx(
+                expected_recovery, rel=0, abs=1e-6
+            )
+            for constraint in (
+                unit.magnetic_recovery_eqn[0, k, mineral],
+                unit.recovery_eqn[0, k, mineral],
+                unit.mags_solid_balance[0, k, mineral],
+                unit.nonmags_solid_balance[0, k, mineral],
+            ):
+                assert value(constraint.body) == pytest.approx(0.0, abs=1e-10)
+            for state, expected in (
+                (unit.mags_state[0], expected_mags),
+                (unit.nonmags_state[0], expected_nonmags),
+            ):
+                assert value(
+                    state.flow_mass_sized_comp_size[mineral, k]
+                ) == pytest.approx(expected, rel=0, abs=1e-6 * feed[k][i])
+
+
+# Table 2 feed fractions are on a whole-feed basis; Table 3 gives magnetic
+# recovery. The 6.4 um and 33.1 um bins are outside the regression range for
+# particle size and magnetic recovery, respectively.
+_HEMATITE_BINS = (
+    # mean size (um), total feed fraction, hematite feed fraction, R_M
+    (10.2, 0.123, 0.060, 0.486),
+    (14.0, 0.302, 0.148, 0.611),
+    (19.4, 0.268, 0.185, 0.733),
+    (25.7, 0.134, 0.134, 0.838),
+)
+
+# The fit's max recovery relative error is 0.525%; non-magnetics flow amplifies
+# that to 0.740%, so the flow tolerance is rounded up to 0.8%.
+_HEMATITE_RECOVERY_REL_TOL = 0.006
+_HEMATITE_FLOW_REL_TOL = 0.008
+_CONCENTRATE_K_SCALE = 4 * math.pi * 1e-4
+_TIN_CONCENTRATE_ROWS = (
+    # mean size (um), table k, magnetic recovery
+    (15.0, 4.2, 0.53),
+    (21.2, 4.2, 0.66),
+    (28.0, 4.2, 0.74),
+    (15.0, 1.4, 0.33),
+    (21.2, 1.4, 0.46),
+    (28.0, 1.4, 0.54),
+)
+
+
+def _hematite_reference_cut_point():
+    """Fit M50 by unweighted least squares of relative Table 3 errors."""
+    density = 5200.0  # kg/m^3, Table 1
+    mass_susceptibility_si = 152e-6 * 4 * math.pi * 1e-3  # m^3/kg, Table 1
+    field, velocity, loading = 0.3, 0.099, 0.33  # T, m/s, dimensionless
+    recovery_slope = 0.348
+    anchor_size, anchor_recovery = 14.0, 0.611  # um, Table 3
+    group = (
+        field**2
+        * (density * mass_susceptibility_si) ** 1.2
+        * (anchor_size * 1e-6) ** 2.5
+        / (velocity**1.8 * loading**0.8)
+    )
+    baseline_recoveries = [
+        anchor_recovery + recovery_slope * 2.5 * math.log10(diameter / anchor_size)
+        for diameter, _, _, _ in _HEMATITE_BINS
+    ]
+    relative_weights = [1 / recovery**2 for _, _, _, recovery in _HEMATITE_BINS]
+    recovery_offset = sum(
+        weight * (expected - baseline)
+        for weight, (_, _, _, expected), baseline in zip(
+            relative_weights, _HEMATITE_BINS, baseline_recoveries
+        )
+    ) / sum(relative_weights)
+    fitted_anchor_recovery = anchor_recovery + recovery_offset
+    return group / 10 ** ((fitted_anchor_recovery - 0.5) / recovery_slope)
+
+
+def _tin_concentrate_reference_cut_point():
+    """Fit M50 to in-range Table 5 recoveries by relative least squares."""
+    field, velocity, loading = 0.2, 0.156, 0.04
+    recovery_slope = 0.348
+    groups = [
+        field**2
+        * (_CONCENTRATE_K_SCALE * susceptibility) ** 1.2
+        * (diameter * 1e-6) ** 2.5
+        / (velocity**1.8 * loading**0.8)
+        for diameter, susceptibility, _ in _TIN_CONCENTRATE_ROWS
+    ]
+    relative_weights = [1 / recovery**2 for _, _, recovery in _TIN_CONCENTRATE_ROWS]
+    fitted_intercept = sum(
+        weight * (recovery - recovery_slope * math.log10(group))
+        for weight, (_, _, recovery), group in zip(
+            relative_weights, _TIN_CONCENTRATE_ROWS, groups
+        )
+    ) / sum(relative_weights)
+    return 10 ** ((0.5 - fitted_intercept) / recovery_slope)
+
+
+@pytest.mark.unit
+def test_whims_dobby_finch_hematite_predictions():
+    """Compare in-range size recoveries with the paper's predictions.
+
+    The paper reports mass susceptibility in CGS; convert to SI via
+    chi_SI = 4*pi*1e-3*chi_CGS and use the Table 1 hematite density. Since the
+    paper does not establish M50 for this dimensionless group, use the default
+    fitted to all four in-range Table 3 recoveries by minimizing the unweighted
+    sum of squared relative errors. This tests the fitted trend, not independent
+    predictive accuracy.
+
+    The mesh starts at an arbitrary 8 um edge, not specified by the paper;
+    subsequent edges are chosen so geometric-mean sizes match the reported
+    mean sizes. Table 2 does not provide the actual size-bin edges.
+
+    The feed is the retained hematite portion of a 1 kg/s whole-feed basis;
+    it excludes gangue and the two omitted size fractions.
+    """
+    edges_um = [8.0]
+    for diameter, _, _, _ in _HEMATITE_BINS:
+        edges_um.append(diameter**2 / edges_um[-1])
+
+    density = 5200.0  # kg/m^3, Table 1
+    susceptibility = 152e-6 * 4 * math.pi * 1e-3  # m^3/kg, Table 1
+    field, velocity, loading = 0.3, 0.099, 0.33  # T, m/s, dimensionless
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[edge * 1e-6 for edge in edges_um],
+        sized_solid_component_list=["Hematite"],
+        solid_density={"Hematite": density},
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=field,
+        saturation_field_strength=1.0,
+        slurry_velocity=velocity,
+        matrix_loading=loading,
+    )
+    for k in model.fs.properties.size_interval_set:
+        unit.rho[k, "Hematite"].set_value(density)
+        unit.chi[k, "Hematite"].set_value(susceptibility)
+        unit.physical_entrapment_recovery[k].set_value(0.01)
+        unit.feed_state[0].flow_mass_sized_comp_size["Hematite", k].fix(
+            _HEMATITE_BINS[k][2]
+        )
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
+
+    unit.default_initializer().initialize(unit)
+
+    # The fitted maximum relative error is about 0.525%; allow 0.6%.
+    for k, (_, _, hematite, expected_rm) in enumerate(_HEMATITE_BINS):
+        assert value(unit.magnetic_recovery[0, k, "Hematite"]) == pytest.approx(
+            expected_rm, rel=_HEMATITE_RECOVERY_REL_TOL, abs=0
+        )
+        assert value(
+            unit.mags_state[0].flow_mass_sized_comp_size["Hematite", k]
+        ) == pytest.approx(
+            hematite * (expected_rm + 0.01), rel=_HEMATITE_FLOW_REL_TOL, abs=0
+        )
+        assert value(
+            unit.nonmags_state[0].flow_mass_sized_comp_size["Hematite", k]
+        ) == pytest.approx(
+            hematite * (0.99 - expected_rm), rel=_HEMATITE_FLOW_REL_TOL, abs=0
         )
 
-    for size in model.fs.properties.size_interval_set:
-        for mineral, expected_magnetics_tph in zip(
-            MINERALS, MAGNETICS_PRODUCT_TPH[size]
-        ):
-            feed = value(unit.feed_state[0].flow_mass_size_comp[size, mineral])
-            magnetics = value(unit.mags_state[0].flow_mass_size_comp[size, mineral])
-            non_magnetics = value(
-                unit.nonmags_state[0].flow_mass_size_comp[size, mineral]
-            )
-            recovery = value(unit.recovery[0, size, mineral])
-            assert recovery == pytest.approx(magnetics / feed if feed else 0.0)
-            assert magnetics + non_magnetics == pytest.approx(feed)
-            assert magnetics == pytest.approx(
-                expected_magnetics_tph * 1000 / 3600,
-                abs=0.27 * 1000 / 3600,
-            )
-
-    total_feed_tph = sum(sum(row) for row in FEED_TPH)
-    assert value(unit.feed_state[0].flow_mass) == pytest.approx(
-        total_feed_tph * 1000 / 3600
+    expected_feed = sum(hematite for _, _, hematite, _ in _HEMATITE_BINS)
+    expected_mags = sum(
+        hematite * (recovery + 0.01) for _, _, hematite, recovery in _HEMATITE_BINS
     )
-    assert value(unit.mags_state[0].flow_mass) + value(
-        unit.nonmags_state[0].flow_mass
-    ) == pytest.approx(value(unit.feed_state[0].flow_mass))
+    assert value(unit.feed_state[0].flow_mass_sized) == pytest.approx(expected_feed)
+    assert value(unit.mags_state[0].flow_mass_sized) == pytest.approx(
+        expected_mags, rel=_HEMATITE_FLOW_REL_TOL, abs=0
+    )
+    assert value(unit.nonmags_state[0].flow_mass_sized) == pytest.approx(
+        expected_feed - expected_mags, rel=_HEMATITE_FLOW_REL_TOL, abs=0
+    )
+
+
+@pytest.mark.unit
+def test_whims_dobby_finch_hematite_silica_feed():
+    """Compare in-range size fractions of the paper's hematite-silica feed.
+
+    Feed fractions from Table 2 are scaled to an arbitrary 1 kg/s total feed;
+    material other than hematite in these bins is assumed to be silica.
+    Silica susceptibility is taken as zero and its physical recovery as 1%,
+    as a modeling assumption rather than a reported mineral-specific result.
+    The cut point is fit to all four Table 3 hematite recoveries as described
+    above.
+    The mesh starts at an arbitrary 8 um edge, not specified by the paper;
+    subsequent edges are chosen so geometric-mean sizes match the reported
+    mean sizes. Table 2 does not provide the actual size-bin edges.
+    """
+    edges_um = [8.0]
+    for diameter, _, _, _ in _HEMATITE_BINS:
+        edges_um.append(diameter**2 / edges_um[-1])  # Geometric mean
+
+    densities = {"Hematite": 5200.0, "Silica": 2650.0}
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[edge * 1e-6 for edge in edges_um],
+        sized_solid_component_list=list(densities),
+        solid_density=densities,
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=0.3,
+        saturation_field_strength=1.0,
+        slurry_velocity=0.099,
+        matrix_loading=0.33,
+        magnetic_cut_point=_hematite_reference_cut_point(),
+    )
+    for k, (_, total, hematite, _) in enumerate(_HEMATITE_BINS):
+        unit.physical_entrapment_recovery[k].set_value(0.01)
+        for mineral, feed, susceptibility in (
+            ("Hematite", hematite, 152e-6 * 4 * math.pi * 1e-3),
+            ("Silica", total - hematite, 0.0),
+        ):
+            unit.rho[k, mineral].set_value(densities[mineral])
+            unit.chi[k, mineral].set_value(susceptibility)
+            unit.feed_state[0].flow_mass_sized_comp_size[mineral, k].fix(feed)
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
+
+    unit.default_initializer().initialize(unit)
+
+    for k, (_, total, hematite, expected_rm) in enumerate(_HEMATITE_BINS):
+        for mineral, feed, recovery, tolerance in (
+            ("Hematite", hematite, expected_rm + 0.01, _HEMATITE_FLOW_REL_TOL),
+            ("Silica", total - hematite, 0.01, 1e-6),
+        ):
+            mags = value(unit.mags_state[0].flow_mass_sized_comp_size[mineral, k])
+            nonmags = value(unit.nonmags_state[0].flow_mass_sized_comp_size[mineral, k])
+            assert mags == pytest.approx(feed * recovery, rel=tolerance, abs=0)
+            assert nonmags == pytest.approx(feed * (1 - recovery), rel=tolerance, abs=0)
+            assert mags + nonmags == pytest.approx(feed, rel=1e-12, abs=0)
+    assert value(unit.feed_state[0].flow_mass_sized) == pytest.approx(0.827)
+    assert value(unit.mags_state[0].flow_mass_sized) + value(
+        unit.nonmags_state[0].flow_mass_sized
+    ) == pytest.approx(0.827)
+
+
+@pytest.mark.unit
+def test_whims_dobby_finch_concentrate_predictions():
+    """Compare tin concentrate predictions with Table 5.
+
+    Fit M50 to all six predictions within the size and recovery ranges using
+    unweighted squared relative errors. Lm=0.04 is below the regression range,
+    and the fitted cut point depends on the assumed susceptibility scale.
+    """
+    sizes_um = sorted({diameter for diameter, _, _ in _TIN_CONCENTRATE_ROWS})
+    edges_um = [12.0]
+    for diameter in sizes_um:
+        edges_um.append(diameter**2 / edges_um[-1])
+
+    density = 4500.0  # kg/m^3, assumed and canceled by the susceptibility
+    # Susceptibility classes are modeled as pseudo-components, not minerals.
+    classes = list(dict.fromkeys(k for _, k, _ in _TIN_CONCENTRATE_ROWS))
+    names = {k: f"Class{i}" for i, k in enumerate(classes)}
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[edge * 1e-6 for edge in edges_um],
+        sized_solid_component_list=list(names.values()),
+        solid_density={name: density for name in names.values()},
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=0.2,
+        saturation_field_strength=1.0,
+        slurry_velocity=0.156,
+        matrix_loading=0.04,
+        magnetic_cut_point=_tin_concentrate_reference_cut_point(),
+    )
+    for size in model.fs.properties.size_interval_set:
+        for k, name in names.items():
+            unit.rho[size, name].set_value(density)
+            unit.chi[size, name].set_value(_CONCENTRATE_K_SCALE * k / density)
+            unit.feed_state[0].flow_mass_sized_comp_size[name, size].fix(1.0)
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
+    unit.default_initializer().initialize(unit)
+
+    # Maximum fitted relative error is about 3.8%.
+    for diameter, k, expected in _TIN_CONCENTRATE_ROWS:
+        size = sizes_um.index(diameter)
+        actual = value(unit.magnetic_recovery[0, size, names[k]])
+        assert actual == pytest.approx(expected, rel=0.04, abs=0)
+        mags = value(unit.mags_state[0].flow_mass_sized_comp_size[names[k], size])
+        nonmags = value(unit.nonmags_state[0].flow_mass_sized_comp_size[names[k], size])
+        assert mags == pytest.approx(actual, rel=1e-10, abs=0)
+        assert nonmags == pytest.approx(1 - actual, rel=1e-10, abs=0)
+
+
+@pytest.mark.unit
+def test_whims_synthetic_multicomponent_nondefault_parameters():
+    """This synthetic case checks the current model, not proprietary results.
+    References use the exact min and clamp; 1e-6 covers smoothing errors.
+    """
+    minerals = ("Weak", "Strong", "Nonmagnetic")
+    densities = {"Weak": 3200.0, "Strong": 4200.0, "Nonmagnetic": 2600.0}
+    susceptibilities = {"Weak": 0.0005, "Strong": 0.001, "Nonmagnetic": 0.0}
+    feed = ((0.25, 0.4, 0.35), (0.6, 0.2, 0.1))  # kg/s
+    physical = (0.02, 0.04)
+    # Hand-calculated R_M: H=0.32 T, Hs=0.20 T, u=0.08 m/s,
+    # Lm=0.1, B=0.4, beta=1.1, M50=2e-6; SI reference scales are 1.
+    expected_rm = (
+        (0.279799243446, 0.464216138852, 0.0),
+        (0.580829239110, 0.765246134516, 0.0),
+    )
+    model = ConcreteModel()
+    model.fs = FlowsheetBlock(dynamic=False)
+    model.fs.properties = SolidPSDParameterBlock(
+        size_edges=[0.0004, 0.0009, 0.0016],
+        sized_solid_component_list=list(minerals),
+        solid_density=densities,
+    )
+    model.fs.unit = unit = WHIMSSeparator(
+        property_package=model.fs.properties,
+        magnetic_field_strength=0.32,
+        saturation_field_strength=0.20,
+        slurry_velocity=0.08,
+        matrix_loading=0.1,
+        magnetic_cut_point=2e-6,
+        recovery_slope=0.4,
+        susceptibility_exponent=1.1,
+    )
+    for size in model.fs.properties.size_interval_set:
+        unit.physical_entrapment_recovery[size].set_value(physical[size])
+        for i, mineral in enumerate(minerals):
+            unit.rho[size, mineral].set_value(densities[mineral])
+            unit.chi[size, mineral].set_value(susceptibilities[mineral])
+            unit.feed_state[0].flow_mass_sized_comp_size[mineral, size].fix(
+                feed[size][i]
+            )
+    unit.feed_state[0].flow_mass_liquid_comp["H2O"].fix(0.0)
+    unit.feed_state[0].temperature.fix(298.15)
+    unit.feed_state[0].pressure.fix(101325.0)
+    unit.default_initializer().initialize(unit)
+
+    for size in model.fs.properties.size_interval_set:
+        for i, mineral in enumerate(minerals):
+            recovery = expected_rm[size][i] + physical[size]
+            mags = value(unit.mags_state[0].flow_mass_sized_comp_size[mineral, size])
+            nonmags = value(
+                unit.nonmags_state[0].flow_mass_sized_comp_size[mineral, size]
+            )
+            assert value(unit.magnetic_recovery[0, size, mineral]) == pytest.approx(
+                expected_rm[size][i], rel=0, abs=1e-6
+            )
+            assert mags == pytest.approx(
+                feed[size][i] * recovery, rel=0, abs=feed[size][i] * 1e-6
+            )
+            assert nonmags == pytest.approx(
+                feed[size][i] * (1 - recovery), rel=0, abs=feed[size][i] * 1e-6
+            )

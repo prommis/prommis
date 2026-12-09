@@ -378,9 +378,7 @@ class WHIMSSeparatorInitializer(InitializerBase):
         for t in tset:
             for k in pp.size_interval_set:
                 for j in pp.sized_solid_list:
-                    physical_recovery = value(
-                        model.physical_entrapment_recovery[k]
-                    )
+                    physical_recovery = value(model.physical_entrapment_recovery[k])
 
                     r_m_raw = value(
                         0.5
@@ -862,8 +860,7 @@ class WHIMSSeparatorData(UnitModelBlockData):
         )
         def recovery_eqn(b, t, k, j):
             return b.recovery[t, k, j] == smooth_clamp(
-                b.magnetic_recovery[t, k, j]
-                + b.physical_entrapment_recovery[k],
+                b.magnetic_recovery[t, k, j] + b.physical_entrapment_recovery[k],
                 0.0,
                 1.0,
                 eps=EPS_SMOOTH,

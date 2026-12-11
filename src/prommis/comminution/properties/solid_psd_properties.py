@@ -957,7 +957,8 @@ class SolidPSDStateBlockData(StateBlockData):
         edges = [p.size_edges[i] for i in p.size_edge_index]
         sset = p.size_interval_set
         if comp is None:
-            cum = [self.cum_passing_size[k] for k in sset]
+            # Read through .expr: IPOPT can misread a presolved named Expression.
+            cum = [self.cum_passing_size[k].expr for k in sset]
             retained = [self.flow_mass_size[k] for k in sset]
             total = self.flow_mass_sized
         else:

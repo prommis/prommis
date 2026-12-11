@@ -32,15 +32,15 @@ keywords = [
     "process modeling",
 ]
 dynamic = ["version"]
-dependencies = ["git+https://github.com/IDAES/idaes-pse.git@main", "pyomo >=6.10.1"]
+dependencies = ["idaes-pse @ git+https://github.com/IDAES/idaes-pse.git@main", "pyomo >=6.10.1"]
 [project.optional-dependencies]
-watertap = ["git+https://github.com/watertap-org/watertap.git@pull/1902/head"]
+watertap = ["watertap[reaktoro] @ git+https://github.com/watertap-org/watertap.git@refs/pull/1902/head"]
 
 flowsheet-processor = ["idaes-flowsheet-processor >=0.3"]
 
 ui = ["prommis[flowsheet-processor]", "idaes-ui", "idaes-connectivity"]
 
-dev = [
+dev = [ref
     "prommis[watertap,ui]",
     "black[jupyter]",
     "pylint==2.17.7",

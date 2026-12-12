@@ -81,6 +81,7 @@ Flowsheets
    :template: autosummary/module-with-contents.rst
 
    prommis.uky.uky_flowsheet
+   prommis.produced_water.produced_water_flowsheet
 
 Nanofiltration
 --------------

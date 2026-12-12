@@ -1,0 +1,2321 @@
+{
+  "R7": {
+    "charge_eq_l": -4.974802920012697e-11,
+    "charge_limit_eq_per_raw_l": 1e-12,
+    "extraction_charge_change_eq_per_raw_l": -8.82418595658796e-16,
+    "failures": [],
+    "feed_charge_eq_per_raw_l": -4.974714678153131e-11,
+    "physical_raffinate": {
+      "B": 0.013999482211069735,
+      "BTA": 0.0038179014854293303,
+      "Ba": 2.641697204685976e-06,
+      "Br": 0.03137222391520632,
+      "C": 0.19360717563002083,
+      "Ca": 8.386552325492568e-07,
+      "Cl": 4.944313287936726,
+      "H": 0.29627755086024526,
+      "K": 0.054616016869138126,
+      "Li": 0.0009525777072555593,
+      "Mg": 1.196393701725285e-06,
+      "Na": 5.032001090996642,
+      "OH": 8.967401908794257e-05,
+      "S": 0.0015249926190293967,
+      "Sr": 1.5804515634748676e-07,
+      "water": 51.154480421541805
+    }
+  },
+  "balance_residuals_mol_per_nominal_l": {
+    "global/0": 0.0,
+    "global/1": 6.938893903907228e-17,
+    "global/2": 2.263060276826677e-18,
+    "global/3": 1.6046192152785466e-17,
+    "stage1/0": 0.0,
+    "stage1/1": -3.885780586188048e-16,
+    "stage1/2": 2.865512460561298e-18,
+    "stage1/3": 1.0408340855860843e-17,
+    "stage2/0": -1.734723475976807e-18,
+    "stage2/1": 7.355227538141662e-16,
+    "stage2/2": 3.248049850880597e-19,
+    "stage2/3": 6.5052130349130266e-18,
+    "stage3/0": -4.336808689942018e-19,
+    "stage3/1": -2.7755575615628914e-16,
+    "stage3/2": -9.272775058335223e-19,
+    "stage3/3": -1.3010426069826053e-18
+  },
+  "balance_residuals_mol_per_raw_l": {
+    "chain/BTA": -2.7755575615628914e-17,
+    "chain/C": 4.218847493575595e-15,
+    "chain/Ca": 1.6653345369377348e-15,
+    "chain/Li": 6.036837696399289e-16,
+    "chain/Na": 0.0,
+    "fs.carbonation.carbonate_depletion": 0.0,
+    "fs.carbonation.concentrate_feed_expanded.flow_mol_comp_equality[0.0,C]": 0.0,
+    "fs.carbonation.concentrate_feed_expanded.flow_mol_comp_equality[0.0,Cl]": 0.0,
+    "fs.carbonation.concentrate_feed_expanded.flow_mol_comp_equality[0.0,H2O]": 0.0,
+    "fs.carbonation.concentrate_feed_expanded.flow_mol_comp_equality[0.0,Li]": 0.0,
+    "fs.carbonation.concentrate_feed_expanded.flow_mol_comp_equality[0.0,Na]": 0.0,
+    "fs.carbonation.excess_carbonate": -2.7755575615628914e-17,
+    "fs.carbonation.feed_expanded.flow_mol_comp_equality[0.0,C]": 0.0,
+    "fs.carbonation.feed_expanded.flow_mol_comp_equality[0.0,Cl]": 0.0,
+    "fs.carbonation.feed_expanded.flow_mol_comp_equality[0.0,H2O]": 0.0,
+    "fs.carbonation.feed_expanded.flow_mol_comp_equality[0.0,Li]": 0.0,
+    "fs.carbonation.feed_expanded.flow_mol_comp_equality[0.0,Na]": 0.0,
+    "fs.carbonation.interpolation": 0.0,
+    "fs.carbonation.lithium_solubility": -3.469446951953614e-18,
+    "fs.carbonation.mixer.material_mixing_equations[0.0,C]": 6.938893903907228e-18,
+    "fs.carbonation.mixer.material_mixing_equations[0.0,Cl]": -3.469446951953614e-17,
+    "fs.carbonation.mixer.material_mixing_equations[0.0,H2O]": -4.440892098500626e-16,
+    "fs.carbonation.mixer.material_mixing_equations[0.0,Li]": 6.938893903907228e-18,
+    "fs.carbonation.mixer.material_mixing_equations[0.0,Na]": -5.204170427930421e-17,
+    "fs.carbonation.mother_liquor_expanded.flow_mol_comp_equality[0.0,C]": 0.0,
+    "fs.carbonation.mother_liquor_expanded.flow_mol_comp_equality[0.0,Cl]": 0.0,
+    "fs.carbonation.mother_liquor_expanded.flow_mol_comp_equality[0.0,H2O]": 0.0,
+    "fs.carbonation.mother_liquor_expanded.flow_mol_comp_equality[0.0,Li]": 0.0,
+    "fs.carbonation.mother_liquor_expanded.flow_mol_comp_equality[0.0,Na]": 0.0,
+    "fs.carbonation.reactor.aqueous_depletion[0.0,C]": 0.0,
+    "fs.carbonation.reactor.aqueous_depletion[0.0,Cl]": 0.0,
+    "fs.carbonation.reactor.aqueous_depletion[0.0,H2O]": 0.0,
+    "fs.carbonation.reactor.aqueous_depletion[0.0,Li]": 2.710505431213761e-20,
+    "fs.carbonation.reactor.aqueous_depletion[0.0,Na]": 0.0,
+    "fs.carbonation.reactor.precipitate_generation[0.0,Li2CO3]": 1.734723475976807e-18,
+    "fs.carbonation.recycle_expanded.flow_mol_comp_equality[0.0,C]": 0.0,
+    "fs.carbonation.recycle_expanded.flow_mol_comp_equality[0.0,Cl]": 0.0,
+    "fs.carbonation.recycle_expanded.flow_mol_comp_equality[0.0,H2O]": 0.0,
+    "fs.carbonation.recycle_expanded.flow_mol_comp_equality[0.0,Li]": 0.0,
+    "fs.carbonation.recycle_expanded.flow_mol_comp_equality[0.0,Na]": 0.0,
+    "fs.carbonation.salt_balance": 1.1102230246251565e-16,
+    "fs.carbonation.soda_ash": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,purge,C]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,purge,Cl]": 6.938893903907228e-18,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,purge,H2O]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,purge,Li]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,purge,Na]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,recycle,C]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,recycle,Cl]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,recycle,H2O]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,recycle,Li]": 0.0,
+    "fs.carbonation.splitter.material_splitting_eqn[0.0,recycle,Na]": 0.0,
+    "fs.carbonation.splitter.sum_split_frac[0.0]": 0.0,
+    "fs.scrub.acid[chloride-anion]": 0.0,
+    "fs.scrub.acid[hydrogen-cation]": 0.0,
+    "fs.scrub.active_bound": 0.0,
+    "fs.scrub.fixed_fraction[Li]": 0.0,
+    "fs.scrub.fixed_fraction[Na]": -6.938893903907228e-18,
+    "fs.scrub.loaded_organic[diluent]": 0.0,
+    "fs.scrub.loaded_organic[hbta]": 0.0,
+    "fs.scrub.loaded_organic[lithium-carrier]": 0.0,
+    "fs.scrub.loaded_organic[sodium-carrier]": 6.938893903907228e-18,
+    "fs.scrub.loaded_organic[topo]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,chloride-anion]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,hydrogen-cation]": -6.938893903907228e-18,
+    "fs.scrub.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,lithium-cation]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,sodium-cation]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_material_balance[0.0,1,chloride-anion]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_material_balance[0.0,1,hydrogen-cation]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_material_balance[0.0,1,lithium-cation]": 0.0,
+    "fs.scrub.unit.mscontactor.aqueous_material_balance[0.0,1,sodium-cation]": 0.0,
+    "fs.scrub.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,diluent]": 0.0,
+    "fs.scrub.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,hbta]": 6.938893903907228e-18,
+    "fs.scrub.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,lithium-carrier]": 0.0,
+    "fs.scrub.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,sodium-carrier]": 0.0,
+    "fs.scrub.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,topo]": 6.938893903907228e-18,
+    "fs.scrub.unit.mscontactor.organic_material_balance[0.0,1,diluent]": 0.0,
+    "fs.scrub.unit.mscontactor.organic_material_balance[0.0,1,hbta]": 6.938893903907228e-18,
+    "fs.scrub.unit.mscontactor.organic_material_balance[0.0,1,lithium-carrier]": -2.168404344971009e-18,
+    "fs.scrub.unit.mscontactor.organic_material_balance[0.0,1,sodium-carrier]": 4.336808689942018e-18,
+    "fs.scrub.unit.mscontactor.organic_material_balance[0.0,1,topo]": 6.938893903907228e-18,
+    "fs.strip.acid[chloride-anion]": 0.0,
+    "fs.strip.acid[hydrogen-cation]": 0.0,
+    "fs.strip.fixed_fraction[Li]": -3.469446951953614e-18,
+    "fs.strip.fixed_fraction[Na]": 0.0,
+    "fs.strip.scrubbed_organic_expanded.flow_mol_comp_equality[0.0,diluent]": 0.0,
+    "fs.strip.scrubbed_organic_expanded.flow_mol_comp_equality[0.0,hbta]": 0.0,
+    "fs.strip.scrubbed_organic_expanded.flow_mol_comp_equality[0.0,lithium-carrier]": 0.0,
+    "fs.strip.scrubbed_organic_expanded.flow_mol_comp_equality[0.0,sodium-carrier]": 0.0,
+    "fs.strip.scrubbed_organic_expanded.flow_mol_comp_equality[0.0,topo]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,chloride-anion]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,hydrogen-cation]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,lithium-cation]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_heterogeneous_reaction_constraint[0.0,1,aqueous,sodium-cation]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_material_balance[0.0,1,chloride-anion]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_material_balance[0.0,1,hydrogen-cation]": 1.3877787807814457e-17,
+    "fs.strip.unit.mscontactor.aqueous_material_balance[0.0,1,lithium-cation]": 0.0,
+    "fs.strip.unit.mscontactor.aqueous_material_balance[0.0,1,sodium-cation]": 0.0,
+    "fs.strip.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,diluent]": 0.0,
+    "fs.strip.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,hbta]": 0.0,
+    "fs.strip.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,lithium-carrier]": 0.0,
+    "fs.strip.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,sodium-carrier]": 0.0,
+    "fs.strip.unit.mscontactor.organic_heterogeneous_reaction_constraint[0.0,1,organic,topo]": 0.0,
+    "fs.strip.unit.mscontactor.organic_material_balance[0.0,1,diluent]": 0.0,
+    "fs.strip.unit.mscontactor.organic_material_balance[0.0,1,hbta]": 0.0,
+    "fs.strip.unit.mscontactor.organic_material_balance[0.0,1,lithium-carrier]": 2.168404344971009e-18,
+    "fs.strip.unit.mscontactor.organic_material_balance[0.0,1,sodium-carrier]": 0.0,
+    "fs.strip.unit.mscontactor.organic_material_balance[0.0,1,topo]": 0.0,
+    "global/0": 0.0,
+    "global/1": 7.044574986264238e-17,
+    "global/2": 2.297527248480405e-18,
+    "global/3": 1.6290579655736053e-17,
+    "softening/B": -2.168404344971009e-18,
+    "softening/Ba": 3.9999606274779276e-16,
+    "softening/Br": -3.903127820947816e-18,
+    "softening/C": 4.440892098500626e-15,
+    "softening/Ca": 1.6653345369377348e-15,
+    "softening/Cl": -7.216449660063518e-16,
+    "softening/H": -5.214123577346186e-11,
+    "softening/K": -1.734723475976807e-18,
+    "softening/Li": 6.028164079019405e-16,
+    "softening/Mg": 1.1102230246251565e-16,
+    "softening/Na": -1.1102230246251565e-16,
+    "softening/O": -1.042241848381309e-10,
+    "softening/S": -1.7367344812713875e-11,
+    "softening/Sr": 4.0245584642661925e-16,
+    "stage1/0": 0.0,
+    "stage1/1": -3.9449619923079736e-16,
+    "stage1/2": 2.9091549290200097e-18,
+    "stage1/3": 1.0566862479396358e-17,
+    "stage2/0": -1.7611437465660596e-18,
+    "stage2/1": 7.467249485440093e-16,
+    "stage2/2": 3.2975184590686116e-19,
+    "stage2/3": 6.604289049622724e-18,
+    "stage3/0": -4.402859366415149e-19,
+    "stage3/1": -2.8178299945056954e-16,
+    "stage3/2": -9.414001731950474e-19,
+    "stage3/3": -1.3208578099245447e-18
+  },
+  "brine": "MS2",
+  "calibration_coverage": [
+    {
+      "basis": "softened, washed aqueous inlet; model projection divided by retained washed volume",
+      "chemistry_model": "HBTA/TOPO reactive LLE mechanism network",
+      "comparison": "physical calibration coverage unverified",
+      "comparison_basis": "the existing model establishes no quantitative physical-calibration bounds for arbitrary brine; source-data extrema and numerical interpolation are separate",
+      "coverage_basis": "HBTA/TOPO MS-2 extraction study",
+      "quantity": "projected Li",
+      "source_model": "HBTA/TOPO reactive LLE species inventory",
+      "unit": "mol/L washed aqueous",
+      "value": 0.022134654665288942
+    },
+    {
+      "basis": "softened, washed aqueous inlet; model projection divided by retained washed volume",
+      "chemistry_model": "HBTA/TOPO reactive LLE mechanism network",
+      "comparison": "physical calibration coverage unverified",
+      "comparison_basis": "the existing model establishes no quantitative physical-calibration bounds for arbitrary brine; source-data extrema and numerical interpolation are separate",
+      "coverage_basis": "HBTA/TOPO MS-2 extraction study",
+      "quantity": "projected Na",
+      "source_model": "HBTA/TOPO reactive LLE species inventory",
+      "unit": "mol/L washed aqueous",
+      "value": 4.931465161563796
+    },
+    {
+      "basis": "softened, washed aqueous inlet; retained softening pH conditioning; separate from raw measured pH",
+      "chemistry_model": "HBTA/TOPO reactive LLE mechanism network",
+      "comparison": "physical calibration coverage unverified",
+      "comparison_basis": "the existing model establishes no quantitative physical-calibration bounds for arbitrary brine; source-data extrema and numerical interpolation are separate",
+      "coverage_basis": "HBTA/TOPO MS-2 extraction study",
+      "quantity": "process pH",
+      "source_model": "HBTA/TOPO MS-2 countercurrent acidity at pH",
+      "unit": "dimensionless",
+      "value": 5.770000000000021
+    }
+  ],
+  "case": "base",
+  "charge_diagnostics": {
+    "E0_eq_per_raw_l": 1.0599745561991047e-14,
+    "amplification": 11.0,
+    "b_eq_per_raw_l": 3.1072781806104914e-16,
+    "beta_eq_per_raw_l": -6.372372857795135e-16,
+    "eta_fp_eq_per_raw_l": 1.0289007424728358e-14,
+    "physical_test_charge_eq_per_raw_l": -8.82418595658796e-16,
+    "q_test_eq_per_raw_l": -8.726014649629341e-16,
+    "residual_terms_eq_per_raw_l": {
+      "equilibrium": -9.017055982418225e-16,
+      "extent_generation": -1.0319201640035506e-20,
+      "generation": 4.981232135333069e-19,
+      "material": -2.821114887940541e-16
+    }
+  },
+  "comparisons": {
+    "base/operating_usd_kg_li": {
+      "absolute_error": 4.994219580112258e-07,
+      "actual": 1987.569865669844,
+      "comparison": "relative",
+      "passed": true,
+      "reference": 1987.5698661692659,
+      "relative_error": 2.512726553727565e-10,
+      "tolerance": 1e-06,
+      "unit": "USD/kg product Li"
+    },
+    "base/raw_li_recovery": {
+      "absolute_error": 1.5954448873145566e-10,
+      "actual": 0.6673432415508354,
+      "comparison": "absolute",
+      "passed": true,
+      "reference": 0.6673432413912909,
+      "relative_error": 2.390741058511869e-10,
+      "tolerance": 1e-06,
+      "unit": "fraction"
+    }
+  },
+  "conditions": {
+    "extractant_mol_l": 0.1,
+    "ln_k": {
+      "R1": -15.523617784022598,
+      "R2": -20.148974353930264,
+      "R5": -24.586883726779362
+    },
+    "organic_to_aqueous_ratio": 1.0,
+    "pressure_pa": 101325.0,
+    "saponification_ratio": 0.7,
+    "stages": 3,
+    "temperature_k": 298.15
+  },
+  "conserved_quantity_names": [
+    "Li",
+    "Na",
+    "H",
+    "BTA"
+  ],
+  "elapsed_wall_s": 12.796124930999213,
+  "engine": {
+    "filename": "epcsaft-1.3.1-cp313-cp313-manylinux_2_39_x86_64.whl",
+    "identified_by": "wheel sha256",
+    "sha256": "393e2f0f36e037cba039c5ceb21d6bd2b3786af490a6ba5baeeb33646200a7a1",
+    "source_commit": "80e7ae869f4a82764dc70b4f324f7462a17240b0",
+    "version": "1.3.1"
+  },
+  "failures": [],
+  "feed": {
+    "aqueous_charge_tolerance_eq_per_raw_l": 1e-09,
+    "basis": "mol per raw litre; analytical ionic components, not free species concentrations",
+    "labels": [
+      "HBTA/TOPO set C extraction requires unsupported aqueous HBTA dissolution",
+      "softening physical-comparison failures remain: F1 6/8, F2 0/3",
+      "washed H component includes bound acid protons; no nominal acidity input added",
+      "fixed-design numerical verification, not physical validation; no full-process solve"
+    ],
+    "model_composition_adjustment": {
+      "B": -0.013999482211069735,
+      "BTA": 0.0,
+      "Ba": -2.641697204685976e-06,
+      "Br": -0.03137222391520632,
+      "C": -0.19360717563002083,
+      "Ca": -8.386552325492568e-07,
+      "Cl": 0.08473280529378968,
+      "H": -0.2962775508291103,
+      "K": -0.054616016869138126,
+      "Li": 0.0,
+      "Mg": -1.196393701725285e-06,
+      "Na": 0.0,
+      "OH": 0.0,
+      "S": -0.0015249926190293967,
+      "Sr": -1.5804515634748676e-07,
+      "water": 5.198830569258284
+    },
+    "model_feed": {
+      "BTA": 0.0,
+      "Cl": 5.029046093230515,
+      "H": 1.71805698548588e-06,
+      "Li": 0.022471770968697066,
+      "Na": 5.006572604204833,
+      "OH": 0.0,
+      "water": 56.35340066481918
+    },
+    "physical_component_charge": {
+      "B": -1.0,
+      "BTA": -1,
+      "Ba": 2.0,
+      "Br": -1.0,
+      "C": -2.0,
+      "Ca": 2.0,
+      "Cl": -1.0,
+      "H": 1.0,
+      "K": 1.0,
+      "Li": 1.0,
+      "Mg": 2.0,
+      "Na": 1.0,
+      "OH": -1,
+      "S": -2.0,
+      "Sr": 2.0,
+      "water": 0.0
+    },
+    "physical_feed": {
+      "B": 0.013999482211069735,
+      "Ba": 2.641697204685976e-06,
+      "Br": 0.03137222391520632,
+      "C": 0.19360717563002083,
+      "Ca": 8.386552325492568e-07,
+      "Cl": 4.944313287936725,
+      "H": 0.2962792688860958,
+      "K": 0.054616016869138126,
+      "Li": 0.022471770968697066,
+      "Mg": 1.196393701725285e-06,
+      "Na": 5.006572604204833,
+      "S": 0.0015249926190293967,
+      "Sr": 1.5804515634748676e-07,
+      "water": 51.1545700955609
+    },
+    "removed_at_no_cost": {},
+    "washed_feed_l_per_raw_l": 1.0152302490599405
+  },
+  "fixed_design": {
+    "extractant_mol_l": 0.1,
+    "ln_k": {
+      "R1": -15.523617784022598,
+      "R2": -20.148974353930264,
+      "R5": -24.586883726779362
+    },
+    "organic_to_aqueous_ratio": 1.0,
+    "saponification_ratio": 0.7
+  },
+  "full_process": {
+    "assumptions": {
+      "acid_recovery": 0.9,
+      "band_end": "low",
+      "carbonation_temperature_k": 343.15,
+      "concentrate_li_mol_kg": 1.0,
+      "diluent_usd_gal": 3.724,
+      "diluent_usd_kg": 1.334553638327971,
+      "extractant_mol_l": 0.1,
+      "moisture": 0.7,
+      "mother_recycle": 0.9,
+      "organic_loss": 0.01,
+      "organic_loss_provenance": "Unsourced mechanical-loss screening assumption: register 0.005 entrainment + 0.005 purge per circuit pass; not Cha 2025",
+      "scrub_hcl_mol_l": 1.0,
+      "scrub_li_loss": 0.1,
+      "scrub_na_efficiency": 0.9,
+      "wash_volumes": 1
+    },
+    "basis": "one L raw brine; multiply stream mol and cost by 1000 for one m3",
+    "break_even_lce_usd_kg": 373.35863764376006,
+    "break_even_li_usd_kg": 1987.5698656698437,
+    "carbonation_na2co3_mol": 0.018398910238532483,
+    "case": "base",
+    "closure_mol": {
+      "BTA": -2.7755575615628914e-17,
+      "C": 4.218847493575595e-15,
+      "Ca": 1.6653345369377348e-15,
+      "Li": 6.036837696399289e-16,
+      "Na": 0.0
+    },
+    "cost_usd_kg_li": {
+      "HBTA": 924.608026230999,
+      "TOPO": 350.1580574681365,
+      "carbonation_Na2CO3": 6.0886480085404795,
+      "diluent": 89.09741776418196,
+      "neutralization_NaOH": 2.3474511700711598,
+      "saponification_NaOH": 7.226681139586513,
+      "scrub_HCl31": 10.652105441599767,
+      "sludge": 152.39258009001753,
+      "softening_HCl31": 32.511865830938866,
+      "softening_Na2CO3": 374.4187694759398,
+      "softening_NaOH": 33.236854337529714,
+      "strip_HCl31": 4.831408712302421
+    },
+    "cost_usd_m3": {
+      "HBTA": 103.64625950181379,
+      "TOPO": 39.25184711940449,
+      "carbonation_Na2CO3": 0.6825222944265533,
+      "diluent": 9.987598874921288,
+      "neutralization_NaOH": 0.2631434361789179,
+      "saponification_NaOH": 0.8100929772194262,
+      "scrub_HCl31": 1.1940745197088547,
+      "sludge": 17.082829106022473,
+      "softening_HCl31": 3.6444992766694493,
+      "softening_Na2CO3": 41.97141257971052,
+      "softening_NaOH": 3.7257686846327913,
+      "strip_HCl31": 0.5415888970766023
+    },
+    "evaporation_alternative_mj_m3_latent_only": 187.61112680446075,
+    "fresh_strip_acid_mol": 0.04604716219899254,
+    "fresh_water_kg": 0.018398910238532486,
+    "ge_li2co3_mol_kg": 0.061050652720369525,
+    "gross_strip_acid_mol": 0.25380756226498513,
+    "inputs_mol": {
+      "BTA": 0.10152302490599406,
+      "C": 1.1513813184183643,
+      "Ca": 0.9206586826347313,
+      "Li": 0.024204005186572744,
+      "Na": 5.579919912973702
+    },
+    "li_product_kg_m3": 0.11209751220126156,
+    "mass_kg_per_l": {
+      "HBTA": 0.001036462595018138,
+      "TOPO": 0.00039251847119404484,
+      "carbonation_Na2CO3": 0.0019500636983615812,
+      "diluent": 0.007483849721794997,
+      "neutralization_NaOH": 0.0009233103023821672,
+      "saponification_NaOH": 0.0028424314990155306,
+      "scrub_HCl31": 0.011940745197088546,
+      "sludge": 0.34165658212044947,
+      "softening_HCl31": 0.03644499276669449,
+      "softening_Na2CO3": 0.11991832165631577,
+      "softening_NaOH": 0.013072872577658918,
+      "strip_HCl31": 0.005415888970766022
+    },
+    "mother_liquor_mol": {
+      "C": 0.10322720598672144,
+      "Li": 0.022465309588117984,
+      "Na": 0.6444607243752504
+    },
+    "mother_nacl_mol_kg": 2.5027113889906856,
+    "mother_purge_mol": {
+      "C": 0.010322720598672142,
+      "Li": 0.002246530958811798,
+      "Na": 0.06444607243752502
+    },
+    "neutralization_naoh_mol": 0.02308448889622142,
+    "operating_usd_kg_li": 1987.569865669844,
+    "organic_volume_l_per_raw_l": 1.0152302490599405,
+    "outputs_mol": {
+      "BTA": 0.10152302490599409,
+      "C": 1.1513813184183601,
+      "Ca": 0.9206586826347296,
+      "Li": 0.02420400518657214,
+      "Na": 5.579919912973702
+    },
+    "price_break_evens": [
+      {
+        "equal_hbta_topo_usd_kg": -48.60834994274905,
+        "hbta_loss_kg_m3_at_fixed_topo_loss": -1.0871225884740894,
+        "lce_price_usd_kg": 17.5,
+        "soda_ash_usd_kg": -1.3925234422462325
+      },
+      {
+        "equal_hbta_topo_usd_kg": -47.18849290864453,
+        "hbta_loss_kg_m3_at_fixed_topo_loss": -1.0668331002894538,
+        "lce_price_usd_kg": 20.9,
+        "soda_ash_usd_kg": -1.3758747534779467
+      },
+      {
+        "equal_hbta_topo_usd_kg": -45.47631236751848,
+        "hbta_loss_kg_m3_at_fixed_topo_loss": -1.0423663645373933,
+        "lce_price_usd_kg": 25.0,
+        "soda_ash_usd_kg": -1.3557983934926607
+      }
+    ],
+    "price_source_rows": {
+      "HBTA": "hbta_topo_organic_cost_scenarios.csv:base_screening_case:HBTA; not a vendor quote",
+      "TOPO": "hbta_topo_organic_cost_scenarios.csv:base_screening_case:TOPO; not a vendor quote",
+      "carbonation_Na2CO3": "data/reference/tea/pretreatment_cost_assumptions.csv:pretreatment_soda_ash_usd_kg:base_value",
+      "diluent": "EIA EER_EPJK_PF4_RGC_DPG Aug 2026:3.724 USD/US gal; jet-fuel analogue",
+      "neutralization_NaOH": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:naoh_price",
+      "saponification_NaOH": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:naoh_price",
+      "scrub_HCl31": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:hcl_price",
+      "sludge": "data/reference/tea/pretreatment_cost_assumptions.csv:sludge_disposal_usd_kg",
+      "softening_HCl31": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:hcl_price",
+      "softening_Na2CO3": "data/reference/tea/pretreatment_cost_assumptions.csv:pretreatment_soda_ash_usd_kg:base_value",
+      "softening_NaOH": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:naoh_price",
+      "strip_HCl31": "data/reference/tea/hbta_topo_screening_cost_assumptions.csv:hcl_price"
+    },
+    "prices_usd_kg": {
+      "HBTA": 100.0,
+      "TOPO": 100.0,
+      "carbonation_Na2CO3": 0.35,
+      "diluent": 1.334553638327971,
+      "neutralization_NaOH": 0.285,
+      "saponification_NaOH": 0.285,
+      "scrub_HCl31": 0.1,
+      "sludge": 0.05,
+      "softening_HCl31": 0.1,
+      "softening_Na2CO3": 0.35,
+      "softening_NaOH": 0.285,
+      "strip_HCl31": 0.1
+    },
+    "product_li2co3_mol": 0.008076189639860343,
+    "raw_li_recovery": 0.6673432415508354,
+    "reactor_water_kg": 0.1839891023853249,
+    "scrub_acid_mol": 0.10152302490599405,
+    "scrub_li_loss_fraction": 0.1,
+    "scrub_na_efficiency": 0.9,
+    "strip_li_fraction": 0.95,
+    "strip_na_fraction": 0.1987470275809698,
+    "strip_water_recycle_fraction": 0.8187710595151289,
+    "stripped_mol": {
+      "Li": 0.018398910238532486,
+      "Na": 0.0045637630642386545
+    }
+  },
+  "hbta_lost_fraction": 0.03760626211605242,
+  "idaes_costing_reconciliation": {
+    "aggregate_residuals_after_solve": {
+      "fs.costing.aggregate_capital_cost_constraint": 0.0,
+      "fs.costing.aggregate_fixed_operating_cost_constraint": 0.0,
+      "fs.costing.aggregate_flow_HBTA_constraint": -2.220446049250313e-16,
+      "fs.costing.aggregate_flow_TOPO_constraint": 0.0,
+      "fs.costing.aggregate_flow_carbonation_Na2CO3_constraint": 2.220446049250313e-16,
+      "fs.costing.aggregate_flow_costs_constraint[HBTA]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[TOPO]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[carbonation_Na2CO3]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[diluent]": 1.7763568394002505e-15,
+      "fs.costing.aggregate_flow_costs_constraint[neutralization_NaOH]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[saponification_NaOH]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[scrub_HCl31]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[sludge]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[softening_HCl31]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[softening_Na2CO3]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[softening_NaOH]": 0.0,
+      "fs.costing.aggregate_flow_costs_constraint[strip_HCl31]": 0.0,
+      "fs.costing.aggregate_flow_diluent_constraint": -8.881784197001252e-16,
+      "fs.costing.aggregate_flow_neutralization_NaOH_constraint": -1.1102230246251565e-16,
+      "fs.costing.aggregate_flow_saponification_NaOH_constraint": 0.0,
+      "fs.costing.aggregate_flow_scrub_HCl31_constraint": 0.0,
+      "fs.costing.aggregate_flow_sludge_constraint": 0.0,
+      "fs.costing.aggregate_flow_softening_HCl31_constraint": 0.0,
+      "fs.costing.aggregate_flow_softening_Na2CO3_constraint": 0.0,
+      "fs.costing.aggregate_flow_softening_NaOH_constraint": 0.0,
+      "fs.costing.aggregate_flow_strip_HCl31_constraint": 0.0,
+      "fs.costing.aggregate_variable_operating_cost_constraint": 0.0
+    },
+    "arithmetic_minus_reference": {
+      "kg_l/HBTA": 0.0,
+      "kg_l/TOPO": 5.421010862427522e-20,
+      "kg_l/carbonation_Na2CO3": -4.336808689942018e-19,
+      "kg_l/diluent": 0.0,
+      "kg_l/neutralization_NaOH": 9.75781955236954e-19,
+      "kg_l/saponification_NaOH": 0.0,
+      "kg_l/scrub_HCl31": 0.0,
+      "kg_l/sludge": 0.0,
+      "kg_l/softening_HCl31": 0.0,
+      "kg_l/softening_Na2CO3": 0.0,
+      "kg_l/softening_NaOH": 0.0,
+      "kg_l/strip_HCl31": 8.673617379884035e-19,
+      "usd_kg_li": 6.821210263296962e-13,
+      "usd_m3/HBTA": 0.0,
+      "usd_m3/TOPO": 0.0,
+      "usd_m3/carbonation_Na2CO3": -2.220446049250313e-16,
+      "usd_m3/diluent": 0.0,
+      "usd_m3/neutralization_NaOH": 2.7755575615628914e-16,
+      "usd_m3/saponification_NaOH": 0.0,
+      "usd_m3/scrub_HCl31": 0.0,
+      "usd_m3/sludge": 0.0,
+      "usd_m3/softening_HCl31": 4.440892098500626e-16,
+      "usd_m3/softening_Na2CO3": 0.0,
+      "usd_m3/softening_NaOH": 0.0,
+      "usd_m3/strip_HCl31": 1.1102230246251565e-16
+    },
+    "limit_absolute": 1e-09,
+    "passed": true,
+    "product_li_kg_m3": 0.11209751220126156,
+    "product_li_kg_m3_difference": -2.7755575615628914e-17,
+    "reagent_difference_mol_raw_l": {
+      "carbonation_Na2CO3": -4.091792174531096e-18,
+      "neutralization_NaOH": 2.439637860931955e-17
+    },
+    "solved_minus_reference": {
+      "kg_l/HBTA": -2.168404344971009e-19,
+      "kg_l/TOPO": 5.421010862427522e-20,
+      "kg_l/carbonation_Na2CO3": -2.168404344971009e-19,
+      "kg_l/diluent": -8.673617379884035e-19,
+      "kg_l/neutralization_NaOH": 8.673617379884035e-19,
+      "kg_l/saponification_NaOH": 0.0,
+      "kg_l/scrub_HCl31": 0.0,
+      "kg_l/sludge": 0.0,
+      "kg_l/softening_HCl31": 0.0,
+      "kg_l/softening_Na2CO3": 0.0,
+      "kg_l/softening_NaOH": 0.0,
+      "kg_l/strip_HCl31": 8.673617379884035e-19,
+      "usd_kg_li": 2.2737367544323206e-13,
+      "usd_m3/HBTA": -1.4210854715202004e-14,
+      "usd_m3/TOPO": 0.0,
+      "usd_m3/carbonation_Na2CO3": -1.1102230246251565e-16,
+      "usd_m3/diluent": 0.0,
+      "usd_m3/neutralization_NaOH": 2.7755575615628914e-16,
+      "usd_m3/saponification_NaOH": 0.0,
+      "usd_m3/scrub_HCl31": 0.0,
+      "usd_m3/sludge": 0.0,
+      "usd_m3/softening_HCl31": 4.440892098500626e-16,
+      "usd_m3/softening_Na2CO3": 0.0,
+      "usd_m3/softening_NaOH": 0.0,
+      "usd_m3/strip_HCl31": 1.1102230246251565e-16
+    },
+    "usd_kg_li_limit_absolute": 1.8252567494330507e-05,
+    "usd_kg_li_limits": {
+      "arithmetic": 1.8252544340646814e-05,
+      "solved": 1.8252567494330507e-05
+    },
+    "usd_m3": {
+      "HBTA": 103.64625950181379,
+      "TOPO": 39.25184711940449,
+      "carbonation_Na2CO3": 0.6825222944265533,
+      "diluent": 9.987598874921288,
+      "neutralization_NaOH": 0.2631434361789179,
+      "saponification_NaOH": 0.8100929772194262,
+      "scrub_HCl31": 1.1940745197088547,
+      "sludge": 17.082829106022473,
+      "softening_HCl31": 3.6444992766694493,
+      "softening_Na2CO3": 41.97141257971052,
+      "softening_NaOH": 3.7257686846327913,
+      "strip_HCl31": 0.5415888970766023
+    },
+    "usd_m3_limits": {
+      "arithmetic": {
+        "HBTA": 1e-09,
+        "TOPO": 1e-09,
+        "carbonation_Na2CO3": 3.709580090930236e-08,
+        "diluent": 1e-09,
+        "neutralization_NaOH": 1.1399145350577482e-08,
+        "saponification_NaOH": 1e-09,
+        "scrub_HCl31": 1e-09,
+        "sludge": 1e-09,
+        "softening_HCl31": 1e-09,
+        "softening_Na2CO3": 1e-09,
+        "softening_NaOH": 1e-09,
+        "strip_HCl31": 1e-09
+      },
+      "solved": {
+        "HBTA": 1e-09,
+        "TOPO": 1e-09,
+        "carbonation_Na2CO3": 3.709713065691503e-08,
+        "diluent": 1e-09,
+        "neutralization_NaOH": 1.14004110733051e-08,
+        "saponification_NaOH": 1e-09,
+        "scrub_HCl31": 1e-09,
+        "sludge": 1e-09,
+        "softening_HCl31": 1e-09,
+        "softening_Na2CO3": 1e-09,
+        "softening_NaOH": 1e-09,
+        "strip_HCl31": 1e-09
+      }
+    }
+  },
+  "inequality_margins": {
+    "fs.affine_capacity[1,hbta]": {
+      "lower": 0.03003464399325456,
+      "upper": null
+    },
+    "fs.affine_capacity[1,topo]": {
+      "lower": 0.031489539811034854,
+      "upper": null
+    },
+    "fs.affine_capacity[2,hbta]": {
+      "lower": 0.029959058843420698,
+      "upper": null
+    },
+    "fs.affine_capacity[2,topo]": {
+      "lower": 0.030493621581820687,
+      "upper": null
+    },
+    "fs.affine_capacity[3,hbta]": {
+      "lower": 0.029924414864761977,
+      "upper": null
+    },
+    "fs.affine_capacity[3,topo]": {
+      "lower": 0.029924414864761977,
+      "upper": null
+    },
+    "fs.carbonation.interval": {
+      "lower": 0.0027113889906855704,
+      "upper": 0.49728861100931443
+    },
+    "fs.carbonation.recovered_li_nonnegative": {
+      "lower": 0.016152379279720692,
+      "upper": null
+    },
+    "fs.concentration.available_strip_water": {
+      "lower": null,
+      "upper": 0.08312411466746156
+    },
+    "fs.scrub.other_bound": {
+      "lower": null,
+      "upper": 0.058297238001701994
+    },
+    "fs.strip.acid_sufficiency": {
+      "lower": 0.23084488896221397,
+      "upper": null
+    }
+  },
+  "initial_direct_cascade": {
+    "closure_mol": {
+      "bta": -2.7633451082920146e-13,
+      "h": 6.467049118441537e-15,
+      "li": 3.1791513865897514e-12,
+      "na": -3.4641803314805486e-12
+    },
+    "hbta_lost_fraction": 0.03760626211673449,
+    "last_change_mol_l": 2.780664587476167e-12,
+    "li_extraction_fraction": 0.9576100295670349,
+    "loaded_organic": {
+      "hbta": 0.0962393737886029,
+      "li": 0.0211963673053043,
+      "na": 0.04495298548065591
+    },
+    "raffinate": {
+      "acidity": -8.832871955662769e-05,
+      "bta": 0.0037606262116734496,
+      "li": 0.0009382873568054924,
+      "na": 4.956512176086605
+    },
+    "stages": [
+      {
+        "acidity_in_mol_l": 1.692283092507071e-06,
+        "acidity_out_mol_l": -5.3684726304448465e-05,
+        "balance_inf_norm": 4.4882107470660404e-15,
+        "bta_in_mol_l": 0.0,
+        "bta_out_mol_l": 0.0023057303939957073,
+        "charge_inf_norm": 7.80192483711522e-16,
+        "hbta_org_in_mol_l": 0.0985451041825986,
+        "hbta_org_out_mol_l": 0.0962393737886029,
+        "kkt_stationarity_inf_norm": 1.843978927321933e-12,
+        "li_distribution": 1.996655969212362,
+        "li_in_mol_l": 0.022134654665288942,
+        "li_org_in_mol_l": 0.009677646297162031,
+        "li_org_out_mol_l": 0.0211963673053043,
+        "li_out_mol_l": 0.010615933657146661,
+        "na_in_mol_l": 4.931465161563796,
+        "na_org_in_mol_l": 0.05883281389219083,
+        "na_org_out_mol_l": 0.04495298548065591,
+        "na_out_mol_l": 4.945344989975332,
+        "reaction_affinity_inf_norm": 1.5631940186722204e-13,
+        "reduced_hessian_min_eigenvalue": 5.087557156580256e-11,
+        "stage": 1,
+        "stage_ph": 7.499591960610066,
+        "water_autoprotolysis_active": true
+      },
+      {
+        "acidity_in_mol_l": -5.3684726304448465e-05,
+        "acidity_out_mol_l": -7.55850994072252e-05,
+        "balance_inf_norm": 1.4075397206277096e-14,
+        "bta_in_mol_l": 0.0023057303939957073,
+        "bta_out_mol_l": 0.003226063473380185,
+        "charge_inf_norm": 2.84784507627294e-16,
+        "hbta_org_in_mol_l": 0.09946543726180365,
+        "hbta_org_out_mol_l": 0.09854510418241916,
+        "kkt_stationarity_inf_norm": 6.8021082510458735e-12,
+        "li_distribution": 2.6084153709209343,
+        "li_in_mol_l": 0.010615933657146661,
+        "li_org_in_mol_l": 0.002771875681399498,
+        "li_org_out_mol_l": 0.009677646299547317,
+        "li_out_mol_l": 0.0037101630389988465,
+        "na_in_mol_l": 4.945344989975332,
+        "na_org_in_mol_l": 0.06668081796025699,
+        "na_org_out_mol_l": 0.058832813889621915,
+        "na_out_mol_l": 4.953192994045968,
+        "reaction_affinity_inf_norm": 2.8421709430404007e-13,
+        "reduced_hessian_min_eigenvalue": 3.5638226089575436e-11,
+        "stage": 2,
+        "stage_ph": 7.648860757212162,
+        "water_autoprotolysis_active": true
+      },
+      {
+        "acidity_in_mol_l": -7.55850994072252e-05,
+        "acidity_out_mol_l": -8.832871955662769e-05,
+        "balance_inf_norm": 8.272787836716144e-15,
+        "bta_in_mol_l": 0.003226063473380185,
+        "bta_out_mol_l": 0.0037606262116734496,
+        "charge_inf_norm": 4.3209454446015276e-16,
+        "hbta_org_in_mol_l": 0.1,
+        "hbta_org_out_mol_l": 0.0994654372617067,
+        "kkt_stationarity_inf_norm": 4.94828565262558e-12,
+        "li_distribution": 2.9541863290479857,
+        "li_in_mol_l": 0.0037101630389988465,
+        "li_org_in_mol_l": 0.0,
+        "li_org_out_mol_l": 0.0027718756821933552,
+        "li_out_mol_l": 0.0009382873568054924,
+        "na_in_mol_l": 4.953192994045968,
+        "na_org_in_mol_l": 0.06999999999999999,
+        "na_org_out_mol_l": 0.06668081795936397,
+        "na_out_mol_l": 4.956512176086605,
+        "reaction_affinity_inf_norm": 1.7053025658242404e-13,
+        "reduced_hessian_min_eigenvalue": 2.975062925468483e-11,
+        "stage": 3,
+        "stage_ph": 7.71674181937237,
+        "water_autoprotolysis_active": true
+      }
+    ],
+    "sweeps": 1
+  },
+  "labels": [
+    "HBTA/TOPO set C extraction requires unsupported aqueous HBTA dissolution",
+    "softening physical-comparison failures remain: F1 6/8, F2 0/3",
+    "washed H component includes bound acid protons; no nominal acidity input added",
+    "fixed-design model prediction and numerical replay; no physical validation",
+    "Carbonation accounts per kg Li in Li2CO3; capital, labour and energy excluded",
+    "scrub/strip laboratory fractions transferred to produced water; no finished-product assay",
+    "downstream H/O and regeneration counterions unquantified in the carbonation accounting",
+    "Unsourced mechanical-loss screening assumption: register 0.005 entrainment + 0.005 purge per circuit pass; not Cha 2025"
+  ],
+  "li_extraction_fraction": 0.9576100295529671,
+  "outlet_mol_per_nominal_l": {
+    "bta-anion": 0.003760626211605242,
+    "chloride-anion": 4.953601508512178,
+    "diluent": 4.327698750059315,
+    "hbta": 0.030090021002647512,
+    "hydrogen-cation": 3.0667904504986055e-11,
+    "hydroxide-anion": 8.83287502228946e-05,
+    "lithium-carrier": 0.021196367308172065,
+    "lithium-cation": 0.0009382873571168761,
+    "sodium-carrier": 0.0449529854775752,
+    "sodium-cation": 4.956512176086221,
+    "topo": 0.033850647214252745,
+    "water": 55.50791167124978
+  },
+  "reference_differences": {
+    "carbonation_na2co3_mol": -3.469446951953614e-18,
+    "fresh_strip_acid_mol": 6.938893903907228e-18,
+    "fresh_water_kg": 0.0,
+    "ge_li2co3_mol_kg": -4.85722573273506e-17,
+    "gross_strip_acid_mol": 0.0,
+    "li_product_kg_m3": -2.7755575615628914e-17,
+    "mother_nacl_mol_kg": 2.6645352591003757e-15,
+    "neutralization_naoh_mol": 2.42861286636753e-17,
+    "operating_usd_kg_li": 2.2737367544323206e-13,
+    "product_li2co3_mol": -1.734723475976807e-18,
+    "raw_li_recovery": -1.1102230246251565e-16,
+    "reactor_water_kg": 0.0,
+    "scrub_acid_mol": 0.0
+  },
+  "physical_streams_mol_per_raw_l": {
+    "Li2CO3 product": {
+      "C": 0.008076189639860343,
+      "Li": 0.016152379279720686
+    },
+    "carbonation soda ash input": {
+      "C": 0.018398910238532483,
+      "Na": 0.036797820477064966
+    },
+    "gross strip HCl input": {
+      "Cl": 0.25380756226498513,
+      "H": 0.25380756226498513
+    },
+    "loaded organic": {
+      "diluent": 4.393610679879112,
+      "hbta": 0.030548299516736675,
+      "lithium-carrier": 0.021519193261441506,
+      "sodium-carrier": 0.04563763064238656,
+      "topo": 0.034366201002165996
+    },
+    "mother liquor": {
+      "C": 0.10322720598672142,
+      "Cl": 0.4604716219899259,
+      "Li": 0.022465309588117963,
+      "Na": 0.6444607243752509
+    },
+    "mother liquor purge": {
+      "C": 0.010322720598672138,
+      "Cl": 0.04604716219899254,
+      "Li": 0.0022465309588117956,
+      "Na": 0.06444607243752508
+    },
+    "mother liquor recycle": {
+      "C": 0.09290448538804928,
+      "Cl": 0.4144244597909334,
+      "Li": 0.02021877862930617,
+      "Na": 0.5800146519377258
+    },
+    "neutralization NaOH input": {
+      "Na": 0.02308448889622142,
+      "OH": 0.02308448889622142
+    },
+    "organic loss": {
+      "BTA_total": 0.0009770512342056475,
+      "TOPO_total": 0.0010152302490599409,
+      "diluent": 0.04393610679879112
+    },
+    "organic make-up input": {
+      "HBTA": 0.004794952719634978,
+      "TOPO": 0.0010152302490599409,
+      "diluent": 0.04393610679879112
+    },
+    "physical raffinate": {
+      "B": 0.013999482211069735,
+      "BTA": 0.0038179014854293303,
+      "Ba": 2.641697204685976e-06,
+      "Br": 0.03137222391520632,
+      "C": 0.19360717563002083,
+      "Ca": 8.386552325492568e-07,
+      "Cl": 4.944313287936726,
+      "H": 0.29627755086024526,
+      "K": 0.054616016869138126,
+      "Li": 0.0009525777072555593,
+      "Mg": 1.196393701725285e-06,
+      "Na": 5.032001090996642,
+      "OH": 8.967401908794257e-05,
+      "S": 0.0015249926190293967,
+      "Sr": 1.5804515634748676e-07,
+      "water": 51.154480421541805
+    },
+    "recovered unused strip HCl": {
+      "Cl": 0.20776040006599258,
+      "H": 0.20776040006599258
+    },
+    "regenerated organic": {
+      "BTA_total": 0.0967280721863591,
+      "TOPO_total": 0.10050779465693413,
+      "diluent": 4.34967457308032
+    },
+    "regeneration lithium discharge": {
+      "Li": 0.0009683636967648692
+    },
+    "saponification NaOH input": {
+      "Na": 0.07106611743419583,
+      "OH": 0.07106611743419583
+    },
+    "saponified organic input": {
+      "diluent": 4.393610679879114,
+      "hbta": 0.030456907471798227,
+      "lithium-carrier": 0.0,
+      "sodium-carrier": 0.07106611743419583,
+      "topo": 0.030456907471798227
+    },
+    "scrub HCl input": {
+      "Cl": 0.10152302490599405,
+      "H": 0.10152302490599405
+    },
+    "scrub waste": {
+      "Cl": 0.10152302490599405,
+      "H": 0.058297238001701994,
+      "Li": 0.0021519193261441507,
+      "Na": 0.041073867578147905
+    },
+    "strip liquor before neutralization": {
+      "Cl": 0.04604716219899254,
+      "H": 0.02308448889622142,
+      "Li": 0.018398910238532486,
+      "Na": 0.004563763064238657
+    },
+    "washed extraction feed": {
+      "B": 0.013999482211069735,
+      "Ba": 2.641697204685976e-06,
+      "Br": 0.03137222391520632,
+      "C": 0.19360717563002083,
+      "Ca": 8.386552325492568e-07,
+      "Cl": 4.944313287936725,
+      "H": 0.2962792688860958,
+      "K": 0.054616016869138126,
+      "Li": 0.022471770968697066,
+      "Mg": 1.196393701725285e-06,
+      "Na": 5.006572604204833,
+      "S": 0.0015249926190293967,
+      "Sr": 1.5804515634748676e-07,
+      "water": 51.1545700955609
+    }
+  },
+  "prepared_organic_max_difference_mol_per_raw_l": 1.7763568394002505e-15,
+  "reference": "R4",
+  "reference_source": "full_chain_results.json#base",
+  "softening": {
+    "base": {
+      "aqueous_charge_eq_per_raw_l": -4.974110234938879e-11,
+      "aqueous_charge_tolerance_eq_per_raw_l": 1e-09,
+      "aqueous_mol": {
+        "B": 0.013999482211069735,
+        "Ba": 2.641697204685976e-06,
+        "Br": 0.03137222391520632,
+        "C": 0.19360717563002083,
+        "Ca": 8.386552325492568e-07,
+        "Cl": 4.944313287936725,
+        "H": 102.66141738885217,
+        "K": 0.054616016869138126,
+        "Li": 0.022471770968697066,
+        "Mg": 1.196393701725285e-06,
+        "Na": 5.006572604204833,
+        "O": 51.797489521771354,
+        "S": 0.0015249926190293967,
+        "Sr": 1.5804515634748676e-07
+      },
+      "aqueous_species_charge": {
+        "B(OH)3": 0.0,
+        "B(OH)4-": -1.0,
+        "B3O3(OH)4-": -1.0,
+        "B4O5(OH)4-2": -2.0,
+        "Ba+2": 2.0,
+        "Br-": -1.0,
+        "CO2": 0.0,
+        "CO3-2": -2.0,
+        "Ca+2": 2.0,
+        "CaB(OH)4+": 1.0,
+        "Cl-": -1.0,
+        "H+": 1.0,
+        "H2O": 0.0,
+        "HCO3-": -1.0,
+        "HSO4-": -1.0,
+        "K+": 1.0,
+        "Li+": 1.0,
+        "Mg+2": 2.0,
+        "MgB(OH)4+": 1.0,
+        "MgCO3": 0.0,
+        "MgOH+": 1.0,
+        "Na+": 1.0,
+        "OH-": -1.0,
+        "SO4-2": -2.0,
+        "Sr+2": 2.0
+      },
+      "aqueous_species_mol": {
+        "B(OH)3": 0.013968691464036478,
+        "B(OH)4-": 2.9061527079822125e-05,
+        "B3O3(OH)4-": 5.756828057092376e-07,
+        "B4O5(OH)4-2": 4.848674858008242e-10,
+        "Ba+2": 2.641697204685976e-06,
+        "Br-": 0.03137222391520632,
+        "CO2": 0.08874984577927397,
+        "CO3-2": 4.803472266618338e-05,
+        "Ca+2": 8.38517331280244e-07,
+        "CaB(OH)4+": 1.379012690127859e-10,
+        "Cl-": 4.944313287936725,
+        "H+": 4.3969059197940965e-07,
+        "H2O": 51.25729150673961,
+        "HCO3-": 0.1048092932567532,
+        "HSO4-": 8.453524497297429e-09,
+        "K+": 0.054616016869138126,
+        "Li+": 0.022471770968697066,
+        "Mg+2": 1.194425631276855e-06,
+        "MgB(OH)4+": 9.416509430041034e-11,
+        "MgCO3": 1.871327490199384e-09,
+        "MgOH+": 2.5778639302387856e-12,
+        "Na+": 5.006572604204833,
+        "OH-": 7.870121001564302e-09,
+        "SO4-2": 0.0015249841655048993,
+        "Sr+2": 1.5804515634748676e-07
+      },
+      "ca_mg_mg_l": 0.06269165064100728,
+      "cake_mol": {
+        "B": 0.001079148686248569,
+        "Ba": 4.4414261320238815e-07,
+        "Br": 0.002418324743183761,
+        "C": 0.013587522734999033,
+        "Ca": 0.005822043461262936,
+        "Cl": 0.3572460673988143,
+        "H": 19.690654543342987,
+        "K": 0.0042100701985860415,
+        "Li": 0.0017322342178750757,
+        "Mg": 1.0375127453817011e-07,
+        "Na": 0.37133276452719166,
+        "O": 9.88924194945923,
+        "S": 0.00011755390304382353,
+        "Sr": 0.00014031782207349515
+      },
+      "closure_mol": {
+        "B": -2.168404344971009e-18,
+        "Ba": 3.9999606274779276e-16,
+        "Br": -3.903127820947816e-18,
+        "C": 4.440892098500626e-15,
+        "Ca": 1.6653345369377348e-15,
+        "Cl": -7.216449660063518e-16,
+        "H": -5.214123577346186e-11,
+        "K": -1.734723475976807e-18,
+        "Li": 6.028164079019405e-16,
+        "Mg": 1.1102230246251565e-16,
+        "Na": -1.1102230246251565e-16,
+        "O": -1.042241848381309e-10,
+        "S": -1.7367344812713875e-11,
+        "Sr": 4.0245584642661925e-16
+      },
+      "component_reconstruction_mol": {
+        "B": 0.0,
+        "Ba": 0.0,
+        "Br": 0.0,
+        "C": 0.0,
+        "Ca": 0.0,
+        "Cl": 0.0,
+        "H": 0.0,
+        "K": 0.0,
+        "Li": 0.0,
+        "Mg": 0.0,
+        "Na": 0.0,
+        "O": 7.105427357601002e-15,
+        "S": 0.0,
+        "Sr": 0.0
+      },
+      "component_species": {
+        "B": "B(OH)4-",
+        "Ba": "Ba+2",
+        "Br": "Br-",
+        "C": "CO3-2",
+        "Ca": "Ca+2",
+        "Cl": "Cl-",
+        "H": "H+",
+        "K": "K+",
+        "Li": "Li+",
+        "Mg": "Mg+2",
+        "Na": "Na+",
+        "OH": "OH-",
+        "S": "SO4-2",
+        "Sr": "Sr+2",
+        "water": "H2O"
+      },
+      "dry_sludge_kg": 0.10249697463613483,
+      "elapsed_wall_s": 2.048713443997258,
+      "feed_l": 1.0152302490599405,
+      "front_end": null,
+      "moisture": 0.7,
+      "pH": 5.770000000000021,
+      "pH_acceptance": {
+        "basis": "Optima optimality tolerance / ln 10 plus |dpH/dn| times the brentq dose tolerance",
+        "dose_tolerance_mol": 4.0986390273649357e-13,
+        "equilibrium_tolerance_ph": 4.342944819032518e-09,
+        "limit_ph": 4.346607507611253e-09,
+        "slope_ph_per_mol": 8.93635315108605
+      },
+      "physical_component_charge": {
+        "B": -1.0,
+        "Ba": 2.0,
+        "Br": -1.0,
+        "C": -2.0,
+        "Ca": 2.0,
+        "Cl": -1.0,
+        "H": 1.0,
+        "K": 1.0,
+        "Li": 1.0,
+        "Mg": 2.0,
+        "Na": 1.0,
+        "S": -2.0,
+        "Sr": 2.0,
+        "water": 0.0
+      },
+      "physical_component_mol": {
+        "B": 0.013999482211069735,
+        "Ba": 2.641697204685976e-06,
+        "Br": 0.03137222391520632,
+        "C": 0.19360717563002083,
+        "Ca": 8.386552325492568e-07,
+        "Cl": 4.944313287936725,
+        "H": 0.2962792688860958,
+        "K": 0.054616016869138126,
+        "Li": 0.022471770968697066,
+        "Mg": 1.196393701725285e-06,
+        "Na": 5.006572604204833,
+        "S": 0.0015249926190293967,
+        "Sr": 1.5804515634748676e-07,
+        "water": 51.1545700955609
+      },
+      "raw_mol": {
+        "B": 0.015078630897318302,
+        "Ba": 6.109371586708998e-05,
+        "Br": 0.033790548658390075,
+        "C": 0.0015494001382065927,
+        "Ca": 0.9206586826347313,
+        "Cl": 4.991695452599045,
+        "H": 100.51148811294061,
+        "K": 0.058826087067724166,
+        "Li": 0.024204005186572744,
+        "Mg": 0.13618596996502821,
+        "Na": 2.7881930247327076,
+        "O": 50.28912227455069,
+        "S": 0.001915367864500654,
+        "Sr": 0.02214106368409059
+      },
+      "reagent_elements_mol": {
+        "B": 0.0,
+        "Ba": 0.0,
+        "Br": 0.0,
+        "C": 1.1314330080416253,
+        "Ca": 0.0,
+        "Cl": 0.30986390273649356,
+        "H": 0.6367102306525603,
+        "K": 0.0,
+        "Li": 0.0,
+        "Mg": 0.0,
+        "Na": 2.589712343999317,
+        "O": 3.721145352040942,
+        "S": 0.0,
+        "Sr": 0.0
+      },
+      "reagent_mol": {
+        "HCl": 0.30986390273649356,
+        "Na2CO3": 1.1314330080416253,
+        "NaOH": 0.32684632791606666
+      },
+      "solid_mol": {
+        "B": 0.0,
+        "Ba": 5.800787604880162e-05,
+        "Br": 0.0,
+        "C": 0.9257877098148075,
+        "Ca": 0.9148358005182341,
+        "Cl": 0.0,
+        "H": 0.2940370697131856,
+        "K": 0.0,
+        "Li": 0.0,
+        "Mg": 0.13618466982005184,
+        "Na": 0.0,
+        "O": 3.072491484596787,
+        "S": 0.00027282135979477863,
+        "Sr": 0.022000587816860345
+      },
+      "wash_elements_mol": {
+        "B": 0.0,
+        "Ba": 0.0,
+        "Br": 0.0,
+        "C": 0.0,
+        "Ca": 0.0,
+        "Cl": 0.0,
+        "H": 21.497910658263038,
+        "K": 0.0,
+        "Li": 0.0,
+        "Mg": 0.0,
+        "Na": 0.0,
+        "O": 10.748955329131519,
+        "S": 0.0,
+        "Sr": 0.0
+      },
+      "wash_volumes": 1,
+      "wash_water_mol": 10.748955329131519,
+      "wet_sludge_kg": 0.34165658212044947
+    },
+    "basis": "mol per raw litre; aqueous components reconstruct every Reaktoro element",
+    "component_basis": "H is total acid protons on CO3-2/B(OH)4-/SO4-2 bases, not free H+; water is the corresponding H2O component; original aqueous species are retained separately",
+    "elapsed_wall_s": 7.702527835997898,
+    "raw_feed": {
+      "T_C": 61.67,
+      "ca_mg_li_mass_ratio": 239.3452380952381,
+      "charge_closure_mol_l": 0.08378921053208366,
+      "charge_closure_percent_anion_eq": 1.6942421224810271,
+      "dic_mg_c_l": 18.61,
+      "divalent_scale": 1.0,
+      "labels": [],
+      "measured_pH": 5.77,
+      "mol": {
+        "B": 0.0150786308973173,
+        "Ba": 6.109371586688997e-05,
+        "Br": 0.033790548658390075,
+        "CO2": 0.001549400138205493,
+        "Ca": 0.9206586826347305,
+        "Cl": 4.991695452599045,
+        "K": 0.058826087067724166,
+        "Li": 0.024204005186572543,
+        "Mg": 0.13618596996502777,
+        "Na": 2.7881930247327076,
+        "SO4": 0.0019153678645001543,
+        "Sr": 0.022141063684090388
+      },
+      "name": "MS2",
+      "omitted": [],
+      "pH": 5.77,
+      "pH_basis": "process assumption, not measured feed pH",
+      "printed_mg_l": {
+        "B": 163.0,
+        "Ba": 8.39,
+        "Br": 2700.0,
+        "Ca": 36900.0,
+        "Cl": 174000.0,
+        "K": 2300.0,
+        "Li": 168.0,
+        "Mg": 3310.0,
+        "Na": 64100.0,
+        "SO4": 184.0,
+        "Sr": 1940.0
+      },
+      "source_locator": "data/reference/smackover_sar_li/input/usgs_southAR/southAR_brines_2022.txt: SITEID=MS-2; IDDB=AR2022",
+      "source_row": {
+        "Acetate": "15.18",
+        "Al": "<0.732",
+        "As": "<0.305",
+        "B": "163",
+        "BASIN": "Arkla",
+        "Ba": "8.39",
+        "Be": "<0.0427",
+        "Br": "2700",
+        "COND": "239.8",
+        "COUNTY": "Columbia",
+        "Ca": "36900",
+        "Cd": "<0.0366",
+        "Cl": "174000",
+        "Co": "<0.122",
+        "Cr": "<0.244",
+        "Cu": "<0.122",
+        "DATESAMPLE": "8/24/2022",
+        "DEPTHLOWER": "7495.0",
+        "DEPTHUPPER": "7493.0",
+        "DIC": "18.61",
+        "DSOURCE": "AR2022",
+        "FIELD": "Magnolia Smackover Production Unit",
+        "FORMATION": "Smackover",
+        "FRM_GRP": "Smackover",
+        "FeTot": "<0.438",
+        "H2S": "196.4",
+        "Hg": "<0.244",
+        "IDDB": "AR2022",
+        "K": "2300",
+        "LATITUDE": "33.24815266",
+        "LOCSAMPLE": "WH",
+        "LONGITUDE": "-93.09944731",
+        "Li": "168",
+        "Mg": "3310",
+        "Mn": "2.48",
+        "Mo": "<0.244",
+        "NPOC": "27.73",
+        "Na": "64100",
+        "Ni": "<0.183",
+        "PH": "5.77",
+        "PHT": "29.5",
+        "PROVINCE": "Louisiana-Mississippi Salt Basins",
+        "Pb": "<0.488",
+        "REGION": "Gulf Coast",
+        "SG": "1.21",
+        "SITEID": "MS-2",
+        "SO4": "184",
+        "STATE": "Arkansas",
+        "Si": "9.69",
+        "Sr": "1940",
+        "TDS": "305000.0",
+        "TEMP": "61.67",
+        "TYPESAMPLE": "sample",
+        "U": "<1.83",
+        "V": "<0.122",
+        "WELLNAME": "MSPU 4-W1",
+        "WELLTYPE": "Oil",
+        "Zn": "<0.305",
+        "d18O_H2O": "5.13",
+        "dD_H2O": "0.64"
+      },
+      "water_kg": 0.905
+    },
+    "reference": "full_chain_softening.json",
+    "reference_sha256": "136d1e42c65bafa86a36f1de95f106e199c89f0f8a09473c6d6632d4c4805fbf",
+    "type": "prototype"
+  },
+  "softening_streams_elements_mol_per_raw_l": {
+    "cake_mol": {
+      "B": 0.001079148686248569,
+      "Ba": 4.4414261320238815e-07,
+      "Br": 0.002418324743183761,
+      "C": 0.013587522734999033,
+      "Ca": 0.005822043461262936,
+      "Cl": 0.3572460673988143,
+      "H": 19.690654543342987,
+      "K": 0.0042100701985860415,
+      "Li": 0.0017322342178750757,
+      "Mg": 1.0375127453817011e-07,
+      "Na": 0.37133276452719166,
+      "O": 9.88924194945923,
+      "S": 0.00011755390304382353,
+      "Sr": 0.00014031782207349515
+    },
+    "raw_mol": {
+      "B": 0.015078630897318302,
+      "Ba": 6.109371586708998e-05,
+      "Br": 0.033790548658390075,
+      "C": 0.0015494001382065927,
+      "Ca": 0.9206586826347313,
+      "Cl": 4.991695452599045,
+      "H": 100.51148811294061,
+      "K": 0.058826087067724166,
+      "Li": 0.024204005186572744,
+      "Mg": 0.13618596996502821,
+      "Na": 2.7881930247327076,
+      "O": 50.28912227455069,
+      "S": 0.001915367864500654,
+      "Sr": 0.02214106368409059
+    },
+    "reagent_elements_mol": {
+      "B": 0.0,
+      "Ba": 0.0,
+      "Br": 0.0,
+      "C": 1.1314330080416253,
+      "Ca": 0.0,
+      "Cl": 0.30986390273649356,
+      "H": 0.6367102306525603,
+      "K": 0.0,
+      "Li": 0.0,
+      "Mg": 0.0,
+      "Na": 2.589712343999317,
+      "O": 3.721145352040942,
+      "S": 0.0,
+      "Sr": 0.0
+    },
+    "solid_mol": {
+      "B": 0.0,
+      "Ba": 5.800787604880162e-05,
+      "Br": 0.0,
+      "C": 0.9257877098148075,
+      "Ca": 0.9148358005182341,
+      "Cl": 0.0,
+      "H": 0.2940370697131856,
+      "K": 0.0,
+      "Li": 0.0,
+      "Mg": 0.13618466982005184,
+      "Na": 0.0,
+      "O": 3.072491484596787,
+      "S": 0.00027282135979477863,
+      "Sr": 0.022000587816860345
+    },
+    "wash_elements_mol": {
+      "B": 0.0,
+      "Ba": 0.0,
+      "Br": 0.0,
+      "C": 0.0,
+      "Ca": 0.0,
+      "Cl": 0.0,
+      "H": 21.497910658263038,
+      "K": 0.0,
+      "Li": 0.0,
+      "Mg": 0.0,
+      "Na": 0.0,
+      "O": 10.748955329131519,
+      "S": 0.0,
+      "Sr": 0.0
+    }
+  },
+  "softening_wall_s": 11.248576909001713,
+  "solve": {
+    "attempt": "unscaled",
+    "attempts": [
+      {
+        "attempt": "unscaled",
+        "iterations": 2,
+        "message": "Optimal Solution Found."
+      }
+    ],
+    "kkt": {
+      "complementarity": 0.0,
+      "feasibility": 7.105427357601002e-15,
+      "multiplier_sign": 0.0,
+      "stationarity": 0.0
+    },
+    "options": {
+      "acceptable_iter": 0,
+      "bound_frac": 1e-08,
+      "bound_push": 1e-08,
+      "bound_relax_factor": 0,
+      "compl_inf_tol": 1e-07,
+      "constr_viol_tol": 9.84998231608994e-13,
+      "dual_inf_tol": 1e-07,
+      "hessian_approximation": "exact",
+      "max_cpu_time": 278.1583039049983,
+      "max_iter": 50,
+      "mu_init": 1e-06,
+      "nlp_scaling_method": "none",
+      "print_user_options": "yes",
+      "tol": 1e-11
+    },
+    "solve_and_kkt_s": 0.47995768699911423,
+    "termination": "optimal"
+  },
+  "solved_unit_candidates": 1,
+  "source_sha256": {
+    "full_chain_extraction.json": "fd21d7cc6e58e2eb589cec77ca350ffa3443d4149c5d75abcc0651ecbd7549b0",
+    "full_chain_results.json": "48cd65d87eb413f91a78b976e903af817e6e10ca1ce759d977ab85b0eb6a91f8",
+    "set_c_summary.json": "df3203fbb0738bc6464fd723f07c3a32d06356fc992cf86ae7318363cd81a660"
+  },
+  "stages": [
+    {
+      "balance_residuals_mol_per_nominal_l": {
+        "0": 0.0,
+        "1": -3.885780586188048e-16,
+        "2": 2.865512460561298e-18,
+        "3": 1.0408340855860843e-17
+      },
+      "balance_residuals_mol_per_raw_l": {
+        "0": 0.0,
+        "1": -3.9449619923079736e-16,
+        "2": 2.9091549290200097e-18,
+        "3": 1.0566862479396358e-17
+      },
+      "certificate": {
+        "absence_inf_norm": 0.0,
+        "active_reactions": [
+          "RW",
+          "R1",
+          "R2",
+          "R5"
+        ],
+        "aqueous_bta_mol": 0.002305730393824896,
+        "balance_inf_norm": 7.583242031278942e-15,
+        "charge_inf_norm": 2.834738491555504e-16,
+        "direction_rank": 4,
+        "hbta_lost_to_aqueous_fraction": 0.023397716334657998,
+        "identity": "generic set C inlet",
+        "inventory_equivalence_mol_per_nominal_l": {
+          "BTA": 0.0,
+          "Cl": 8.881784197001252e-16,
+          "H": 0.0,
+          "Li": 0.0,
+          "Na": 0.0,
+          "O": 0.0,
+          "TOPO": 2.0816681711721685e-17,
+          "diluent": 0.0
+        },
+        "kkt_stationarity_inf_norm": 1.8189894035458565e-12,
+        "li_distribution": 1.9966559690767096,
+        "li_extraction_percent": 66.62946930447585,
+        "na_distribution": 0.009089959460608033,
+        "neutral_li_fraction": 0.0,
+        "outlet_max_difference_mol_per_nominal_l": 7.105427357601002e-15,
+        "outlet_max_difference_mol_per_raw_l": 7.21364478593458e-15,
+        "outside_domains": [
+          [],
+          []
+        ],
+        "ph": 7.499591960577331,
+        "phase_amounts_mol": [
+          {
+            "bta-anion": 0.002305730393824896,
+            "chloride-anion": 4.953601508512177,
+            "diluent": 0.0,
+            "hbta": 0.0,
+            "hydrogen-cation": 5.043077332445354e-11,
+            "hydroxide-anion": 5.368477673121139e-05,
+            "lithium-carrier": 0.0,
+            "lithium-cation": 0.01061593365930402,
+            "sodium-carrier": 0.0,
+            "sodium-cation": 4.945344989972998,
+            "topo": 0.0,
+            "water": 55.50794631522328
+          },
+          {
+            "bta-anion": 0.0,
+            "chloride-anion": 0.0,
+            "diluent": 4.327698750059315,
+            "hbta": 0.030090021002647505,
+            "hydrogen-cation": 0.0,
+            "hydroxide-anion": 0.0,
+            "lithium-carrier": 0.021196367308171725,
+            "lithium-cation": 0.0,
+            "sodium-carrier": 0.044952985477575584,
+            "sodium-cation": 0.0,
+            "topo": 0.03385064721425266,
+            "water": 0.0
+          }
+        ],
+        "pressure_relative_inf_norm": 6.722622458710248e-12,
+        "reaction_affinity_inf_norm": 1.7053025658242404e-13,
+        "reaction_set": "C",
+        "reduced_hessian_min_eigenvalue": 5.087317568218456e-11,
+        "seed": "guess",
+        "status": "evaluated",
+        "support_matches": true,
+        "wall_time_seconds": 0.0205669940005464
+      },
+      "inlet_mol_per_nominal_l": {
+        "bta-anion": 0.0,
+        "chloride-anion": 4.953601508512177,
+        "diluent": 4.327698750059316,
+        "extractant_mol_l": 0.1,
+        "hbta": 0.03003464399325456,
+        "hydrogen-cation": 1.692283092507071e-06,
+        "hydroxide-anion": 0.0,
+        "lithium-carrier": 0.009677646302186795,
+        "lithium-cation": 0.022134654665288942,
+        "sodium-carrier": 0.05883281388677836,
+        "sodium-cation": 4.931465161563796,
+        "topo": 0.0314895398110349,
+        "topo_total_mol": 0.1,
+        "water": 55.508
+      },
+      "outlet_mol_per_nominal_l": {
+        "bta-anion": 0.0023057303938249438,
+        "chloride-anion": 4.953601508512178,
+        "diluent": 4.327698750059315,
+        "hbta": 0.030090021002647512,
+        "hydrogen-cation": 5.0430772638080126e-11,
+        "hydroxide-anion": 5.368477673121321e-05,
+        "lithium-carrier": 0.021196367308172065,
+        "lithium-cation": 0.010615933659303672,
+        "sodium-carrier": 0.0449529854775752,
+        "sodium-cation": 4.945344989972999,
+        "topo": 0.033850647214252745,
+        "water": 55.507946315223286
+      },
+      "phase_charge_eq_per_nominal_l": [
+        -6.823673517302447e-16,
+        0.0
+      ],
+      "phase_charge_eq_per_raw_l": [
+        -6.927599764474683e-16,
+        0.0
+      ],
+      "stage": 1,
+      "terminal_residuals_mol_per_nominal_l": {}
+    },
+    {
+      "balance_residuals_mol_per_nominal_l": {
+        "0": -1.734723475976807e-18,
+        "1": 7.355227538141662e-16,
+        "2": 3.248049850880597e-19,
+        "3": 6.5052130349130266e-18
+      },
+      "balance_residuals_mol_per_raw_l": {
+        "0": -1.7611437465660596e-18,
+        "1": 7.467249485440093e-16,
+        "2": 3.2975184590686116e-19,
+        "3": 6.604289049622724e-18
+      },
+      "certificate": {
+        "absence_inf_norm": 0.0,
+        "active_reactions": [
+          "RW",
+          "R1",
+          "R2",
+          "R5"
+        ],
+        "aqueous_bta_mol": 0.00322606347320493,
+        "balance_inf_norm": 2.8258374373119066e-15,
+        "charge_inf_norm": 3.541474167271306e-16,
+        "direction_rank": 4,
+        "hbta_lost_to_aqueous_fraction": 0.03243401489021952,
+        "identity": "generic set C inlet",
+        "inventory_equivalence_mol_per_nominal_l": {
+          "BTA": 6.938893903907228e-18,
+          "Cl": 8.881784197001252e-16,
+          "H": 3.3026502078082384e-18,
+          "Li": 0.0,
+          "Na": 1.3877787807814457e-17,
+          "O": 0.0,
+          "TOPO": 2.7755575615628914e-17,
+          "diluent": 0.0
+        },
+        "kkt_stationarity_inf_norm": 2.7906885500674686e-12,
+        "li_distribution": 2.6084153707953908,
+        "li_extraction_percent": 72.28700420429776,
+        "na_distribution": 0.011877755209117762,
+        "neutral_li_fraction": 0.0,
+        "outlet_max_difference_mol_per_nominal_l": 7.105427357601002e-15,
+        "outlet_max_difference_mol_per_raw_l": 7.21364478593458e-15,
+        "outside_domains": [
+          [],
+          []
+        ],
+        "ph": 7.648860757188166,
+        "phase_amounts_mol": [
+          {
+            "bta-anion": 0.00322606347320493,
+            "chloride-anion": 4.953601508512179,
+            "diluent": 0.0,
+            "hbta": 0.0,
+            "hydrogen-cation": 3.583494583064965e-11,
+            "hydroxide-anion": 7.558513523802689e-05,
+            "lithium-carrier": 0.0,
+            "lithium-cation": 0.003710163040189268,
+            "sodium-carrier": 0.0,
+            "sodium-cation": 4.953192994044597,
+            "topo": 0.0,
+            "water": 55.50792441486477
+          },
+          {
+            "bta-anion": 0.0,
+            "chloride-anion": 0.0,
+            "diluent": 4.327698750059316,
+            "hbta": 0.030034643993254555,
+            "hydrogen-cation": 0.0,
+            "hydroxide-anion": 0.0,
+            "lithium-carrier": 0.009677646302186642,
+            "lithium-cation": 0.0,
+            "sodium-carrier": 0.0588328138867788,
+            "sodium-cation": 0.0,
+            "topo": 0.0314895398110345,
+            "water": 0.0
+          }
+        ],
+        "pressure_relative_inf_norm": 6.608302793864596e-11,
+        "reaction_affinity_inf_norm": 2.8421709430404007e-13,
+        "reaction_set": "C",
+        "reduced_hessian_min_eigenvalue": 3.65001557827424e-11,
+        "seed": "guess",
+        "status": "evaluated",
+        "support_matches": true,
+        "wall_time_seconds": 0.10300059200017131
+      },
+      "inlet_mol_per_nominal_l": {
+        "bta-anion": 0.0023057303938249438,
+        "chloride-anion": 4.953601508512178,
+        "diluent": 4.327698750059316,
+        "extractant_mol_l": 0.1,
+        "hbta": 0.03001274362015191,
+        "hydrogen-cation": 5.0430772638080126e-11,
+        "hydroxide-anion": 5.368477673121321e-05,
+        "lithium-carrier": 0.0027718756830722355,
+        "lithium-cation": 0.010615933659303672,
+        "sodium-carrier": 0.06668081795837587,
+        "sodium-cation": 4.945344989972999,
+        "topo": 0.030547306358551796,
+        "topo_total_mol": 0.1,
+        "water": 55.507946315223286
+      },
+      "outlet_mol_per_nominal_l": {
+        "bta-anion": 0.003226063473205252,
+        "chloride-anion": 4.953601508512177,
+        "diluent": 4.327698750059316,
+        "hbta": 0.03003464399325456,
+        "hydrogen-cation": 3.5834944836027165e-11,
+        "hydroxide-anion": 7.558513523803633e-05,
+        "lithium-carrier": 0.009677646302186795,
+        "lithium-cation": 0.003710163040189112,
+        "sodium-carrier": 0.05883281388677836,
+        "sodium-cation": 4.953192994044597,
+        "topo": 0.0314895398110349,
+        "water": 55.507924414864775
+      },
+      "phase_charge_eq_per_nominal_l": [
+        9.338523711272392e-16,
+        0.0
+      ],
+      "phase_charge_eq_per_raw_l": [
+        9.48075175324723e-16,
+        0.0
+      ],
+      "stage": 2,
+      "terminal_residuals_mol_per_nominal_l": {}
+    },
+    {
+      "balance_residuals_mol_per_nominal_l": {
+        "0": -4.336808689942018e-19,
+        "1": -2.7755575615628914e-16,
+        "2": -9.272775058335223e-19,
+        "3": -1.3010426069826053e-18
+      },
+      "balance_residuals_mol_per_raw_l": {
+        "0": -4.402859366415149e-19,
+        "1": -2.8178299945056954e-16,
+        "2": -9.414001731950474e-19,
+        "3": -1.3208578099245447e-18
+      },
+      "certificate": {
+        "absence_inf_norm": 0.0,
+        "active_reactions": [
+          "RW",
+          "R1",
+          "R2",
+          "R5"
+        ],
+        "aqueous_bta_mol": 0.0037606262116050213,
+        "balance_inf_norm": 7.57101087552059e-15,
+        "charge_inf_norm": 8.542551968207342e-16,
+        "direction_rank": 4,
+        "hbta_lost_to_aqueous_fraction": 0.03760626211605021,
+        "identity": "generic set C inlet",
+        "inventory_equivalence_mol_per_nominal_l": {
+          "BTA": -3.469446951953614e-18,
+          "Cl": 0.0,
+          "H": 3.519034982110096e-18,
+          "Li": 0.0,
+          "Na": 4.996003610813204e-16,
+          "O": 0.0,
+          "TOPO": -3.469446951953614e-18,
+          "diluent": 0.0
+        },
+        "kkt_stationarity_inf_norm": 4.604673780201824e-12,
+        "li_distribution": 2.9541863290040746,
+        "li_extraction_percent": 74.71034703992146,
+        "na_distribution": 0.01345317343919629,
+        "neutral_li_fraction": 0.0,
+        "outlet_max_difference_mol_per_nominal_l": 7.105427357601002e-15,
+        "outlet_max_difference_mol_per_raw_l": 7.21364478593458e-15,
+        "outside_domains": [
+          [],
+          []
+        ],
+        "ph": 7.716741819364272,
+        "phase_amounts_mol": [
+          {
+            "bta-anion": 0.0037606262116050213,
+            "chloride-anion": 4.953601508512177,
+            "diluent": 0.0,
+            "hbta": 0.0,
+            "hydrogen-cation": 3.0667893966138084e-11,
+            "hydroxide-anion": 8.832875022288871e-05,
+            "lithium-carrier": 0.0,
+            "lithium-cation": 0.0009382873571169257,
+            "sodium-carrier": 0.0,
+            "sodium-cation": 4.956512176086219,
+            "topo": 0.0,
+            "water": 55.50791167124977
+          },
+          {
+            "bta-anion": 0.0,
+            "chloride-anion": 0.0,
+            "diluent": 4.327698750059317,
+            "hbta": 0.03001274362015191,
+            "hydrogen-cation": 0.0,
+            "hydroxide-anion": 0.0,
+            "lithium-carrier": 0.0027718756830721857,
+            "lithium-cation": 0.0,
+            "sodium-carrier": 0.06668081795837613,
+            "sodium-cation": 0.0,
+            "topo": 0.030547306358551667,
+            "water": 0.0
+          }
+        ],
+        "pressure_relative_inf_norm": 4.952815935155286e-11,
+        "reaction_affinity_inf_norm": 1.1368683772161603e-13,
+        "reaction_set": "C",
+        "reduced_hessian_min_eigenvalue": 3.0759296111225794e-11,
+        "seed": "guess",
+        "status": "evaluated",
+        "support_matches": true,
+        "wall_time_seconds": 0.019361560000106692
+      },
+      "inlet_mol_per_nominal_l": {
+        "bta-anion": 0.003226063473205252,
+        "chloride-anion": 4.953601508512177,
+        "diluent": 4.327698750059317,
+        "extractant_mol_l": 0.1,
+        "hbta": 0.030000000000000013,
+        "hydrogen-cation": 3.5834944836027165e-11,
+        "hydroxide-anion": 7.558513523803633e-05,
+        "lithium-carrier": 0.0,
+        "lithium-cation": 0.003710163040189112,
+        "sodium-carrier": 0.06999999999999999,
+        "sodium-cation": 4.953192994044597,
+        "topo": 0.030000000000000013,
+        "topo_total_mol": 0.1,
+        "water": 55.507924414864775
+      },
+      "outlet_mol_per_nominal_l": {
+        "bta-anion": 0.003760626211605242,
+        "chloride-anion": 4.953601508512178,
+        "diluent": 4.327698750059316,
+        "hbta": 0.03001274362015191,
+        "hydrogen-cation": 3.0667904504986055e-11,
+        "hydroxide-anion": 8.83287502228946e-05,
+        "lithium-carrier": 0.0027718756830722355,
+        "lithium-cation": 0.0009382873571168761,
+        "sodium-carrier": 0.06668081795837587,
+        "sodium-cation": 4.956512176086221,
+        "topo": 0.030547306358551796,
+        "water": 55.50791167124978
+      },
+      "phase_charge_eq_per_nominal_l": [
+        -2.317248800625232e-16,
+        0.0
+      ],
+      "phase_charge_eq_per_raw_l": [
+        -2.352541076992603e-16,
+        0.0
+      ],
+      "stage": 3,
+      "terminal_residuals_mol_per_nominal_l": {
+        "bta-anion": {
+          "extent_generation": 0.0005345627383999902,
+          "generation": -1.0842021724855044e-19,
+          "material": 1.0842021724855044e-19
+        },
+        "chloride-anion": {
+          "equilibrium": 8.881784197001252e-16,
+          "extent_generation": 9.934881555272703e-16,
+          "generation": 0.0,
+          "material": -1.0530973582714509e-16
+        },
+        "diluent": {
+          "equilibrium": -8.881784197001252e-16,
+          "extent_generation": -8.881775326280673e-16,
+          "generation": 0.0,
+          "material": -8.870720578860958e-22
+        },
+        "hbta": {
+          "equilibrium": 0.0,
+          "extent_generation": 1.2743620151898983e-05,
+          "generation": 0.0,
+          "material": -1.311207002349657e-18
+        },
+        "hydrogen-cation": {
+          "extent_generation": -5.167040713276541e-12,
+          "generation": 3.8223026720514613e-19,
+          "material": 5.1634164799208524e-24
+        },
+        "hydroxide-anion": {
+          "equilibrium": 4.6485168145316e-18,
+          "extent_generation": 1.274361498485827e-05,
+          "generation": 0.0,
+          "material": -1.6940658945086007e-21
+        },
+        "lithium-carrier": {
+          "equilibrium": 3.252606517456513e-17,
+          "extent_generation": 0.0027718756830722355,
+          "generation": 0.0,
+          "material": -0.0
+        },
+        "lithium-cation": {
+          "extent_generation": -0.0027718756830722355,
+          "generation": 0.0,
+          "material": -2.168404344971009e-19
+        },
+        "sodium-carrier": {
+          "equilibrium": -2.0816681711721685e-16,
+          "extent_generation": -0.0033191820416241247,
+          "generation": 0.0,
+          "material": -0.0
+        },
+        "sodium-cation": {
+          "extent_generation": 0.0033191820416241247,
+          "generation": 0.0,
+          "material": -2.7755575615628914e-16
+        },
+        "topo": {
+          "equilibrium": 7.28583859910259e-17,
+          "extent_generation": 0.0005473063585517827,
+          "generation": 0.0,
+          "material": 2.168404344971009e-19
+        },
+        "water": {
+          "equilibrium": 7.105427357601002e-15,
+          "extent_generation": -1.2743614992165013e-05,
+          "generation": 0.0,
+          "material": -3.093654008640666e-15
+        }
+      }
+    }
+  ],
+  "status": "passed",
+  "strict_certificate": true,
+  "support_rebuilds": [
+    {
+      "R7": {
+        "charge_eq_l": -4.974802920012697e-11,
+        "charge_limit_eq_per_raw_l": 1e-12,
+        "extraction_charge_change_eq_per_raw_l": -8.82418595658796e-16,
+        "failures": [],
+        "feed_charge_eq_per_raw_l": -4.974714678153131e-11
+      },
+      "balance_residuals_mol_per_nominal_l": {
+        "global/0": 0.0,
+        "global/1": 6.938893903907228e-17,
+        "global/2": 2.263060276826677e-18,
+        "global/3": 1.6046192152785466e-17,
+        "stage1/0": 0.0,
+        "stage1/1": -3.885780586188048e-16,
+        "stage1/2": 2.865512460561298e-18,
+        "stage1/3": 1.0408340855860843e-17,
+        "stage2/0": -1.734723475976807e-18,
+        "stage2/1": 7.355227538141662e-16,
+        "stage2/2": 3.248049850880597e-19,
+        "stage2/3": 6.5052130349130266e-18,
+        "stage3/0": -4.336808689942018e-19,
+        "stage3/1": -2.7755575615628914e-16,
+        "stage3/2": -9.272775058335223e-19,
+        "stage3/3": -1.3010426069826053e-18
+      },
+      "changed_stages": [],
+      "rebuild": 0,
+      "solve": {
+        "attempt": "unscaled",
+        "attempts": [
+          {
+            "attempt": "unscaled",
+            "iterations": 2,
+            "message": "Optimal Solution Found."
+          }
+        ],
+        "kkt": {
+          "complementarity": 0.0,
+          "feasibility": 7.105427357601002e-15,
+          "multiplier_sign": 0.0,
+          "stationarity": 0.0
+        },
+        "options": {
+          "acceptable_iter": 0,
+          "bound_frac": 1e-08,
+          "bound_push": 1e-08,
+          "bound_relax_factor": 0,
+          "compl_inf_tol": 1e-07,
+          "constr_viol_tol": 9.84998231608994e-13,
+          "dual_inf_tol": 1e-07,
+          "hessian_approximation": "exact",
+          "max_cpu_time": 278.1583039049983,
+          "max_iter": 50,
+          "mu_init": 1e-06,
+          "nlp_scaling_method": "none",
+          "print_user_options": "yes",
+          "tol": 1e-11
+        },
+        "solve_and_kkt_s": 0.47995768699911423,
+        "termination": "optimal"
+      },
+      "strict_certificate": true
+    }
+  ],
+  "type": "prototype",
+  "unit_enumeration": [
+    {
+      "carbonation_interval_mol_kg": [
+        0.0,
+        0.1
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.1,
+        0.2
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.2,
+        0.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.5,
+        1.0
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        1.0,
+        1.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        1.5,
+        2.0
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        2.0,
+        2.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        2.5,
+        3.0
+      ],
+      "feasible": true,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [],
+      "scrub_acid_mol": 0.10152302490599405,
+      "scrub_other_bound_mol": 0.04322578690681578,
+      "scrub_regime": "source"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.0,
+        0.1
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.1,
+        0.2
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.2,
+        0.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        0.5,
+        1.0
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        1.0,
+        1.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        1.5,
+        2.0
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        2.0,
+        2.5
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound",
+        "NaCl outside this interpolation interval"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    },
+    {
+      "carbonation_interval_mol_kg": [
+        2.5,
+        3.0
+      ],
+      "feasible": false,
+      "mother_nacl_mol_kg": 2.502711389222821,
+      "reasons": [
+        "scrub acid below the other bound"
+      ],
+      "scrub_acid_mol": 0.04322578690681578,
+      "scrub_other_bound_mol": 0.10152302490599405,
+      "scrub_regime": "stoichiometric"
+    }
+  ],
+  "unit_enumeration_selected": {
+    "carbonation_interval_mol_kg": [
+      2.5,
+      3.0
+    ],
+    "feasible": true,
+    "mother_nacl_mol_kg": 2.502711389222821,
+    "reasons": [],
+    "scrub_acid_mol": 0.10152302490599405,
+    "scrub_other_bound_mol": 0.04322578690681578,
+    "scrub_regime": "source"
+  },
+  "water_streams": {
+    "Li2CO3 product moisture": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "cake liquid H2O species": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "gross strip liquor": {
+      "basis": "Carbonation accounts: nominal strip-water accounting, 1 kg/L at organic/aqueous 10",
+      "kg_per_raw_l": 0.10152302490599405
+    },
+    "mother liquor": {
+      "basis": "Carbonation accounts: reactor water at fixed mother recycle",
+      "kg_per_raw_l": 0.1839891023853249
+    },
+    "mother liquor purge": {
+      "basis": "Carbonation accounts: net water leaves in the mother purge",
+      "kg_per_raw_l": 0.018398910238532486
+    },
+    "mother liquor recycle": {
+      "basis": "Carbonation accounts: circulating water minus purge water",
+      "kg_per_raw_l": 0.1655901921467924
+    },
+    "net water to carbonation": {
+      "basis": "Carbonation accounts: fresh stripped Li / concentrate_li_mol_kg; not external fresh water",
+      "kg_per_raw_l": 0.018398910238532486
+    },
+    "organic water": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "raw feed": {
+      "basis": "source-record water mass; brines.raw_feed",
+      "kg_per_raw_l": 0.905
+    },
+    "recovered acid water": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "scrub water": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "softening wash input": {
+      "basis": "pure wash water, 1 kg/L; Reaktoro H2O molar mass",
+      "kg_per_raw_l": 0.19365317920963346
+    },
+    "solid H2O species": {
+      "basis": "not quantified by the carbonation accounts",
+      "kg_per_raw_l": null
+    },
+    "strip water recycle": {
+      "basis": "Carbonation accounts: declared strip-water recycle; energy/equipment excluded",
+      "kg_per_raw_l": 0.08312411466746157
+    },
+    "washed aqueous H2O species": {
+      "basis": "retained Reaktoro H2O species; distinct from analytical water component",
+      "kg_per_raw_l": 0.9234513637854209
+    }
+  }
+}

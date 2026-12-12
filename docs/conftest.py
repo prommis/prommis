@@ -4,6 +4,7 @@
 # University of California, through Lawrence Berkeley National Laboratory, et al. All rights reserved.
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
+import importlib.util
 from typing import List
 
 import pytest
@@ -22,8 +23,18 @@ def pytest_configure(config: pytest.Config):
 
 
 def pytest_collection_modifyitems(items: List[pytest.Item]):
+    has_epcsaft = (
+        importlib.util.find_spec("epcsaft") is not None
+        and importlib.util.find_spec("epcsaft_pse") is not None
+    )
     for item in items:
         if "tutorials" in item.path.parts:
             item.add_marker("tutorial")
             if item.path.stem.endswith("-solution"):
                 item.add_marker("solution")
+            if "produced_water" in item.path.parts and not has_epcsaft:
+                item.add_marker(
+                    pytest.mark.skip(
+                        reason="Requires optional epcsaft and epcsaft-pse packages (see lithium_setup.md)"
+                    )
+                )

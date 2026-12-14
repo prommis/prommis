@@ -50,7 +50,7 @@ if watertap_costing_available:
     from watertap.core.solvers import get_solver as get_watertap_solver
     from watertap.core.util.initialization import check_dof
     from watertap.core.wt_database import Database
-    from watertap.core.zero_order_properties import WaterParameterBlock
+    from watertap.property_models import ZOParameterBlock
     from watertap.property_models.multicomp_aq_sol_prop_pack import (
         ActivityCoefficientModel,
         DensityCalculation,
@@ -1661,7 +1661,7 @@ class TestWaterTAPCosting(object):
         # Nanofiltration Zero Order
 
         model.fs_membrane.db = Database()
-        model.fs_membrane.nfzo_params = WaterParameterBlock(solute_list=["tds", "dye"])
+        model.fs_membrane.nfzo_params = ZOParameterBlock(solute_list=["tds", "dye"])
 
         model.fs_membrane.nfzounit = NanofiltrationZO(
             property_package=model.fs_membrane.nfzo_params,

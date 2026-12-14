@@ -50,7 +50,7 @@ if watertap_costing_available:
     from watertap.core.solvers import get_solver as get_watertap_solver
     from watertap.core.util.initialization import check_dof
     from watertap.core.wt_database import Database
-    from watertap.core.zero_order_properties import WaterParameterBlock
+    from watertap.property_models import ZOParameterBlock
     from watertap.property_models.multicomp_aq_sol_prop_pack import (
         ActivityCoefficientModel,
         DensityCalculation,
@@ -1029,15 +1029,17 @@ class TestREECosting(object):
         )  # dust and volatiles
         model.fs.dust_and_volatiles.fix()
 
-        model.fs.power = pyo.Var(model.fs.time, initialize=14716, units=pyunits.hp)
-        model.fs.power.fix()
+        model.fs.electricity = pyo.Var(
+            model.fs.time, initialize=14716, units=pyunits.hp
+        )
+        model.fs.electricity.fix()
 
         resources = [
             "reagents",
             "nonhazardous_solid_waste",
             "nonhazardous_precipitate_waste",
             "dust_and_volatiles",
-            "power",
+            "electricity",
         ]
 
         rates = [
@@ -1045,7 +1047,7 @@ class TestREECosting(object):
             model.fs.solid_waste,
             model.fs.precipitate,
             model.fs.dust_and_volatiles,
-            model.fs.power,
+            model.fs.electricity,
         ]
 
         # define product flowrates
@@ -1152,7 +1154,7 @@ class TestREECosting(object):
             11.519, rel=1e-4
         )
         assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
-            576.07, rel=1e-4
+            575.80, rel=1e-4
         )
         assert value(model.fs.costing.land_cost) == pytest.approx(
             1.2247, rel=1e-4
@@ -1169,10 +1171,10 @@ class TestREECosting(object):
             rel=1e-4,
         )
         assert value(model.fs.costing.pv_operating_cost) == pytest.approx(
-            -5051.7729, rel=1e-4
+            -5049.5270, rel=1e-4
         )
         assert value(model.fs.costing.pv_revenue) == pytest.approx(257.91371, rel=1e-4)
-        assert value(model.fs.costing.npv) == pytest.approx(-4917.6417, rel=1e-4)
+        assert value(model.fs.costing.npv) == pytest.approx(-4915.3959, rel=1e-4)
 
     @pytest.mark.unit
     def test_report(self, model):
@@ -1214,23 +1216,23 @@ class TestREECosting(object):
                 "    Property Taxes and Insurance Cost [$MM/year]": 1.3323,
                 "    Other Fixed Costs [$MM/year]": 1.0000e-12,
                 "    Fixed Costs From Custom Cost Models [$MM/year]": 1.0000e-12,
-                "Total Variable O&M Cost Operating Capacity [$MM/year]": 529.98,
-                "Total Variable O&M Cost Full Capacity [$MM/year]": 576.07,
-                "    Total Variable Power Cost [$MM/year]": 5.9079,
+                "Total Variable O&M Cost Operating Capacity [$MM/year]": 529.74,
+                "Total Variable O&M Cost Full Capacity [$MM/year]": 575.80,
+                "    Total Variable Electricity Cost [$MM/year]": 6.8277,
                 "    Total Variable Waste Cost [$MM/year]": 5.4660,
                 "    Total Variable Chemicals Cost [$MM/year]": 465.54,
-                "    General Plant Overhead Cost [$MM/year]": 97.931,
+                "    General Plant Overhead Cost [$MM/year]": 96.749,
                 "    Land Cost [$MM/year]": 1.2247,
                 "    Other Variable Costs [$MM/year]": 1.0000e-12,
                 "    Variable Costs From Custom Cost Models [$MM/year]": 1.0000e-12,
-                "Annualized Cost excluding all transport [$MM/year]": 556.77,
-                "Cost of Production [$/kilogram]": 2379.6,
+                "Annualized Cost excluding all transport [$MM/year]": 556.53,
+                "Cost of Production [$/kilogram]": 2378.6,
                 "Transport Cost Of Product [$MM]": 0.0000,
-                "Cost of Feedstock [$/ton]": 138.08,
+                "Cost of Feedstock [$/ton]": 138.02,
                 "Transport Cost Of Feedstock [$MM]": 0.0000,
                 "Transport Cost of Captured CO2 [$MM]": 0.0000,
                 "Total Sales Revenue [$MM/year]": 30.061,
-                "Net Present Value [$MM]": -4917.6,
+                "Net Present Value [$MM]": -4915.4,
             }
         }
 
@@ -1637,7 +1639,7 @@ class TestWaterTAPCosting(object):
         # Nanofiltration Zero Order
 
         model.fs.db = Database()
-        model.fs.nfzo_params = WaterParameterBlock(solute_list=["tds", "dye"])
+        model.fs.nfzo_params = ZOParameterBlock(solute_list=["tds", "dye"])
 
         model.fs.nfzounit = NanofiltrationZO(
             property_package=model.fs.nfzo_params,
@@ -1825,15 +1827,17 @@ class TestWaterTAPCosting(object):
         )  # dust and volatiles
         model.fs.dust_and_volatiles.fix()
 
-        model.fs.power = pyo.Var(model.fs.time, initialize=14716, units=pyunits.hp)
-        model.fs.power.fix()
+        model.fs.electricity = pyo.Var(
+            model.fs.time, initialize=14716, units=pyunits.hp
+        )
+        model.fs.electricity.fix()
 
         resources = [
             "reagents",
             "nonhazardous_solid_waste",
             "nonhazardous_precipitate_waste",
             "dust_and_volatiles",
-            "power",
+            "electricity",
         ]
 
         rates = [
@@ -1841,7 +1845,7 @@ class TestWaterTAPCosting(object):
             model.fs.solid_waste,
             model.fs.precipitate,
             model.fs.dust_and_volatiles,
-            model.fs.power,
+            model.fs.electricity,
         ]
 
         # define product flowrates
@@ -2036,7 +2040,7 @@ class TestWaterTAPCosting(object):
         )
 
         assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
-            576.61838, rel=1e-4
+            576.35662, rel=1e-4
         )
 
 
@@ -2217,15 +2221,17 @@ class TestCustomCosting(object):
         )  # dust and volatiles
         model.fs.dust_and_volatiles.fix()
 
-        model.fs.power = pyo.Var(model.fs.time, initialize=14716, units=pyunits.hp)
-        model.fs.power.fix()
+        model.fs.electricity = pyo.Var(
+            model.fs.time, initialize=14716, units=pyunits.hp
+        )
+        model.fs.electricity.fix()
 
         resources = [
             "reagents",
             "nonhazardous_solid_waste",
             "nonhazardous_precipitate_waste",
             "dust_and_volatiles",
-            "power",
+            "electricity",
         ]
 
         rates = [
@@ -2233,7 +2239,7 @@ class TestCustomCosting(object):
             model.fs.solid_waste,
             model.fs.precipitate,
             model.fs.dust_and_volatiles,
-            model.fs.power,
+            model.fs.electricity,
         ]
 
         # define product flowrates
@@ -2366,7 +2372,7 @@ class TestCustomCosting(object):
         )
 
         assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
-            581.03245, rel=1e-4
+            580.77069, rel=1e-4
         )
 
 
@@ -2669,15 +2675,17 @@ class TestDiafiltrationCosting(object):
         )  # dust and volatiles
         model.fs.dust_and_volatiles.fix()
 
-        model.fs.power = pyo.Var(model.fs.time, initialize=14716, units=pyunits.hp)
-        model.fs.power.fix()
+        model.fs.electricity = pyo.Var(
+            model.fs.time, initialize=14716, units=pyunits.hp
+        )
+        model.fs.electricity.fix()
 
         resources = [
             "reagents",
             "nonhazardous_solid_waste",
             "nonhazardous_precipitate_waste",
             "dust_and_volatiles",
-            "power",
+            "electricity",
         ]
 
         rates = [
@@ -2685,7 +2693,7 @@ class TestDiafiltrationCosting(object):
             model.fs.solid_waste,
             model.fs.precipitate,
             model.fs.dust_and_volatiles,
-            model.fs.power,
+            model.fs.electricity,
         ]
 
         # define product flowrates
@@ -2872,7 +2880,7 @@ class TestDiafiltrationCosting(object):
         )
 
         assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
-            577.2501, rel=1e-4
+            576.9883, rel=1e-4
         )
 
 

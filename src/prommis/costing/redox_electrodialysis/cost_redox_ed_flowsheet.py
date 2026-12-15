@@ -59,12 +59,12 @@ def build_flowsheet():
             "process_flow_vol": 10 * pyunits.L / pyunits.min,
             "process_pressure_drop": 0.5 * pyunits.bar,
             "resource_prices": {
-                "iron_ii": 0.05 * pyunits.USD_May_2026 / pyunits.kg,
-                "iron_iii": 0.5 * pyunits.USD_May_2026 / pyunits.kg,
+                "FerroCN": 2.15 * pyunits.USD_2018 / pyunits.kg,
+                "FerriCN": 70.85 * pyunits.USD_May_2026 / pyunits.kg,
                 "edta": 3.00 * pyunits.USD_May_2026 / pyunits.kg,
             },
-            "fe2_charge_mass": 0.56 * pyunits.kg,
-            "fe3_charge_mass": 0.56 * pyunits.kg,
+            "FerroCN_charge_mass": 0.56 * pyunits.kg,
+            "FerriCN_charge_mass": 0.56 * pyunits.kg,
             "edta_charge_mass": 2.92 * pyunits.kg,
         },
     )

@@ -138,7 +138,7 @@ def _redox_resource_price(prices, key, argument):
 
     Args:
         prices: a price dictionary similar to "load_default_resource_prices()".
-        key: the price to look up e.g. "iron_ii"
+        key: the price to look up e.g. "FerroCN"
         argument: the ``cost_redox_electrodialysis`` argument that requires this price.
 
     Raises:
@@ -347,11 +347,11 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
             doc="Annual operator hours that is attributed to the redox-ED unit."
             "Assumed a quarter of an operator's attention all through the year.",
         )
-        self.labor_rate = Param(
-            initialize=40,
-            mutable=True,
-            units=pyunits.USD_May_2026 / pyunits.hr,
-            doc="operator labor rate",
+        self.factor_maintenance_labor_chemical = Param(
+            initialize=0.03,
+            domain=NonNegativeReals,
+            doc="Maintenance-labor-chemical factor [fraction of investment cost/year]",
+            units=pyunits.year**-1,
         )
         self.factor_electrolyte_replacement = Param(
             initialize=2,
@@ -383,8 +383,8 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
         process_pressure_drop=None,
         num_aem=1,
         num_cem=2,
-        fe2_charge_mass=None,
-        fe3_charge_mass=None,
+        FerroCN_charge_mass=None,
+        FerriCN_charge_mass=None,
         edta_charge_mass=None,
     ):
         """
@@ -409,9 +409,9 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
                 If None, the process pumps have a capital cost but no operating cost.
             num_aem: number of anion exchange membranes in the stack
             num_cem: number of cation exchange membranes in the stack.
-            fe2_charge_mass: mass of fe2+ in the initial electrolyte charge.
+            FerroCN_charge_mass: mass of Ferrocyanide ([Fe(CN)_6]^4-) in the initial electrolyte charge.
                 Specifying this quantity requires specifying the price in ``resource_prices``.
-            fe3_charge_mass: mass of fe3+ in the initial electrolyte charge.
+            FerriCN_charge_mass: mass of Ferricyanide ([Fe(CN)_6]^3-) in the initial electrolyte charge.
                 Specifying this quantity requires specifying the price in ``resource_prices``.
             edta_charge_mass: mass of edta in the initial electrolyte charge.
                 Specifying this quantity requires specifying the price in ``resource_prices``.
@@ -516,29 +516,29 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
                 p, p.num_process_pumps, process_flow_vol, process_pressure_drop
             )
 
-        @blk.Expression(doc="Cost of the initial Fe2+ charge")
-        def fe2_charge_cost(b):
-            if fe2_charge_mass is None:
+        @blk.Expression(doc="Cost of the initial FerroCN charge")
+        def FerroCN_charge_cost(b):
+            if FerroCN_charge_mass is None:
                 return 0 * base_currency
             else:
                 return pyunits.convert(
                     _redox_resource_price(
-                        redoxED_resource_prices, "iron_ii", "fe2_charge_mass"
+                        redoxED_resource_prices, "FerroCN", "FerroCN_charge_mass"
                     )
-                    * fe2_charge_mass,
+                    * FerroCN_charge_mass,
                     to_units=base_currency,
                 )
 
-        @blk.Expression(doc="Cost of the initial Fe3+ charge")
-        def fe3_charge_cost(b):
-            if fe3_charge_mass is None:
+        @blk.Expression(doc="Cost of the initial FerriCN charge")
+        def FerriCN_charge_cost(b):
+            if FerriCN_charge_mass is None:
                 return 0 * base_currency
             else:
                 return pyunits.convert(
                     _redox_resource_price(
-                        redoxED_resource_prices, "iron_iii", "fe3_charge_mass"
+                        redoxED_resource_prices, "FerriCN", "FerriCN_charge_mass"
                     )
-                    * fe3_charge_mass,
+                    * FerriCN_charge_mass,
                     to_units=base_currency,
                 )
 
@@ -557,7 +557,7 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
 
         @blk.Expression(doc="cost of the initial redox electrolyte charge")
         def electrolyte_charge_cost(b):
-            return b.fe2_charge_cost + b.fe3_charge_cost + b.edta_charge_cost
+            return b.FerroCN_charge_cost + b.FerriCN_charge_cost + b.edta_charge_cost
 
         blk.capital_cost = Var(
             initialize=1e5,
@@ -595,18 +595,14 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
                 to_units=base_currency / base_period,
             )
 
-        @blk.Expression(doc="Annual equipment maintenance cost")
-        def maintenance_cost(b):
+        @blk.Expression(
+            doc="Annual maintenance, labor and other chemical cost. "
+            "This excludes membranes and electrodes since they are replaced separately"
+        )
+        def maintenance_labor_chemical_cost(b):
             return pyunits.convert(
-                p.factor_maintenance
+                p.factor_maintenance_labor_chemical
                 * (b.capital_cost - b.aem_cost - b.cem_cost - b.electrode_cost),
-                to_units=base_currency / base_period,
-            )
-
-        @blk.Expression(doc="Annual operating labor cost")
-        def labor_cost(b):
-            return pyunits.convert(
-                p.labor_rate * p.operator_hours,
                 to_units=base_currency / base_period,
             )
 
@@ -624,8 +620,7 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
             return b.fixed_operating_cost == (
                 b.membrane_replacement_cost
                 + b.electrode_replacement_cost
-                + b.maintenance_cost
-                + b.labor_cost
+                + b.maintenance_labor_chemical_cost
             )
 
         @blk.Expression(doc="Annual electrolyte makeup and replacement cost")

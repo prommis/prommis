@@ -13,7 +13,7 @@ from idaes.models.unit_models import Mixer, Separator, Translator
 import pytest
 
 from prommis.produced_water import produced_water_flowsheet as plant
-from prommis.produced_water.process.feeds import SPECIES_LABELS
+from prommis.produced_water.feeds import SPECIES_LABELS
 
 
 def require_engine(monkeypatch):
@@ -26,14 +26,18 @@ def require_engine(monkeypatch):
 
 
 def check_closure(model, bleed_return):
-    from prommis.produced_water.process import (
-        strip_and_carbonation as mother_liquor_return,
-    )
-    from prommis.produced_water.process.liquor_properties import LIQUOR
+    from prommis.produced_water import carbonation
+    from prommis.produced_water.liquor_properties import LIQUOR
 
     fs = model.fs
     loop = fs.mother_liquor_return
     splitter, conditioner, mixer = loop.splitter, loop.conditioner, fs.feed_mixer
+    for route, unit in (("extraction", mixer), ("carbonation", fs.carbonation.mixer)):
+        if route != bleed_return:
+            assert all(
+                v.fixed and v.value == 0
+                for v in unit.bleed_return.flow_mol_comp.values()
+            )
     fraction = pe.value(loop.fraction)
     purge = fs.carbonation.splitter.purge_state[0].flow_mol_comp
     inlet = splitter.mixed_state[0].flow_mol_comp
@@ -50,12 +54,17 @@ def check_closure(model, bleed_return):
             pytest.approx(returned, abs=1e-9 * scale)
         )
     # The conditioner acidifies only its own inlet, 2 mol HCl per mol carbonate.
-    conditioned = mother_liquor_return.condition(
+    conditioned = carbonation.condition(
         {e: pe.value(n) for e, n in conditioner.properties_in[0].flow_mol_comp.items()}
+    )
+    carbonate = pe.value(conditioner.properties_in[0].flow_mol_comp["C"])
+    assert pe.value(loop.conditioned["CO2"]) == pytest.approx(carbonate, rel=1e-9)
+    assert pe.value(loop.conditioned["HCl31_kg"]) == pytest.approx(
+        2 * carbonate * 0.036461 / 0.31, rel=1e-9
     )
     bleed = dict.fromkeys(conditioned, 0.0)
     if bleed_return == "extraction":
-        bleed = mother_liquor_return.condition(
+        bleed = carbonation.condition(
             {e: pe.value(n) for e, n in fs.finishing_return.stream.items()}
         )
     feed = model.case.feeds[0]
@@ -99,6 +108,7 @@ def check_closure(model, bleed_return):
         assert mixed == pytest.approx(total, rel=1e-9, abs=1e-12)
 
 
+@pytest.mark.build
 @pytest.mark.component
 def test_mother_liquor_return_units(monkeypatch):
     require_engine(monkeypatch)
@@ -139,10 +149,13 @@ def test_mother_liquor_return_units(monkeypatch):
     assert not any(fs.boundary[s].fixed for s in fs.aqueous_properties.component_list)
 
 
+@pytest.mark.build
 @pytest.mark.component
+@pytest.mark.solver
 @pytest.mark.parametrize("fraction", [0.5, 0.0])
 def test_return_fraction_sets_split(fraction, monkeypatch):
-    require_engine(monkeypatch)
+    pytest.importorskip("epcsaft")
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
     model = plant.build_upstream()
     loop = model.fs.mother_liquor_return
     loop.fraction.fix(fraction)
@@ -170,7 +183,8 @@ def solve_square(model):
     return plant.solve_system(model)
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 def test_live_square_baseline(monkeypatch):
     require_engine(monkeypatch)
     model = plant.build(square_start=True)
@@ -183,7 +197,8 @@ def test_live_square_baseline(monkeypatch):
     check_closure(model, "none")
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @pytest.mark.parametrize(
     ("bleed_return", "optimum"),
     [("none", 16052.79), ("extraction", 15903.15), ("carbonation", 15873.10)],
@@ -211,3 +226,20 @@ def test_live_optimum(bleed_return, optimum, monkeypatch):
         li = "lithium-cation" if bleed_return == "extraction" else "Li"
         assert pe.value(port.bleed_return_state[0].flow_mol_comp[li]) > 0
     check_closure(model, bleed_return)
+
+
+@pytest.mark.integration
+@pytest.mark.solver
+def test_sweep_restores_carbonation_return(monkeypatch):
+    require_engine(monkeypatch)
+    model, optimum = plant.main(bleed_return="carbonation", bleed_return_fraction=1)
+    rows = plant.sweep_finishing_bleed(model, [0.05])
+    # The 5% bleed is off-spec. Reoptimization must restore the active sodium limit.
+    assert rows[0]["Na (mg/kg carbonate)"] > 100
+    assert model.fs.product_handling.limit_Na.active
+    assert pe.value(model.fs.finishing_return.fraction) == 1
+    assert pe.value(model.fs.decarbonation.bleed) == pytest.approx(
+        optimum["bleed_fraction"]
+    )
+    assert 1000 * pe.value(model.obj) == pytest.approx(15873.10, abs=0.005)
+    check_closure(model, "carbonation")

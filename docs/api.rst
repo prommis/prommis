@@ -73,6 +73,19 @@ Evaporation Ponds
    
    prommis.evaporation_pond.evaporation_pond
 
+Produced Water
+--------------
+
+.. autosummary::
+   :toctree: _autosummary
+   :template: autosummary/module-with-contents.rst
+
+   prommis.produced_water.finishing_units
+   prommis.produced_water.reactive_electrolyte_flash
+   prommis.produced_water.extraction_properties
+   prommis.produced_water.carbonation_properties
+   prommis.produced_water.finishing_properties
+
 Flowsheets
 ----------
 

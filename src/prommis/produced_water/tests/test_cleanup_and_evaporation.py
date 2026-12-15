@@ -19,9 +19,9 @@ from idaes.models.unit_models import Mixer, Separator, Translator
 import pytest
 
 from prommis.precipitate.precipitator import Precipitator
-from prommis.produced_water.process import cleanup_and_evaporation as ce
-from prommis.produced_water.process import waters as brines
-from prommis.produced_water.process.liquor_properties import MASSES
+from prommis.produced_water import cleanup_and_evaporation as ce
+from prommis.produced_water import feeds as brines
+from prommis.produced_water.liquor_properties import MASSES
 
 # Mars Hill acid strip liquor per raw litre from the default build_upstream square start.
 MARS_HILL = {
@@ -105,6 +105,7 @@ def build(case):
     return m
 
 
+@pytest.mark.build
 @pytest.mark.unit
 def test_unit_train_structure():
     fs = build(MARS_HILL).fs
@@ -129,6 +130,7 @@ def test_unit_train_structure():
 
 
 @pytest.mark.component
+@pytest.mark.solver
 @pytest.mark.parametrize("case", [MARS_HILL, TRIM], ids=["mars_hill", "trim_water"])
 def test_matches_closed_form(case):
     m = build(case)
@@ -175,9 +177,10 @@ def test_matches_closed_form(case):
     assert (legacy["concentrator_vapor_kg"] > 0) != trim
 
 
+@pytest.mark.build
 @pytest.mark.component
 def test_upstream_flowsheet_runs_on_unit_train(monkeypatch):
-    pytest.importorskip("epcsaft.examples.li_bicarbonate.model")
+    pytest.importorskip("epcsaft")
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
     from prommis.produced_water import produced_water_flowsheet as plant
 

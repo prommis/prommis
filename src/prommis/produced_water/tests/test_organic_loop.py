@@ -15,8 +15,8 @@ from idaes.models.unit_models.translator import TranslatorData
 
 import pytest
 
+from prommis.produced_water import feeds
 from prommis.produced_water import produced_water_flowsheet as plant
-from prommis.produced_water.process import waters
 from prommis.solvent_extraction.solvent_extraction import SolventExtractionData
 
 
@@ -84,7 +84,7 @@ def check_closure(fs):
     assert v(regenerated["ha"]) == pytest.approx(0, abs=1e-12)
     assert near(v(regenerated["naa"]), v(mixed["naa"]) + naoh)
     assert v(caustic_out["sodium-cation"]) == pytest.approx(0, abs=1e-12)
-    assert near(v(loop.regeneration_water_kg), naoh * waters.WATER_MOLAR_MASS_KG)
+    assert near(v(loop.regeneration_water_kg), naoh * feeds.WATER_MOLAR_MASS_KG)
     # The regenerated organic is the extraction organic feed.
     for s in fs.organic_properties.component_list:
         assert near(v(regenerated[s]), v(fs.boundary[s]))
@@ -92,7 +92,8 @@ def check_closure(fs):
     return naoh, v(sum(loop.strip_loss.values()))
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 def test_optimum_organic_loop():
     model, row = plant.main()
     fs = model.fs
@@ -107,7 +108,8 @@ def test_optimum_organic_loop():
     assert entrained == pytest.approx(1.053463e-4, rel=1e-6)
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 def test_square_baseline_organic_loop():
     model = plant.build(square_start=True)
     plant.set_operating_conditions(model)

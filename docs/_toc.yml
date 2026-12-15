@@ -24,5 +24,6 @@ chapters:
       - file: tutorials/produced_water/lithium_setup
       - file: tutorials/produced_water/lithium_produced_water_solvent_extraction
       - file: tutorials/produced_water/lithium_produced_water_solvent_extraction-solution
+      - file: tutorials/produced_water/lithium_produced_water_developer_walkthrough
   - file: license.rst
   - file: copyright.rst

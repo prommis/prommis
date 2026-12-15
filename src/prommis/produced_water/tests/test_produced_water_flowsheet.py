@@ -6,34 +6,32 @@
 #####################################################################################################
 """Tests for the produced-water lithium solvent-extraction flowsheet."""
 
-import csv
 import math
 import os
 from types import SimpleNamespace
 
 import pyomo.environ as pe
+from pyomo.network import Arc, Port
 
-from idaes.core import FlowsheetBlock
+from idaes.core import FlowsheetBlock, UnitModelBlock, UnitModelBlockData
 from idaes.core.util.diagnostics_tools.diagnostics_toolbox import DiagnosticsToolbox
 from idaes.core.util.model_statistics import degrees_of_freedom
+from idaes.models.unit_models import Flash, HeatExchanger, Mixer, Separator, Translator
+from idaes.models.unit_models.flash import FlashData
 
 import pytest
 
+from prommis.precipitate.precipitator import Precipitator
+from prommis.produced_water import carbonation
 from prommis.produced_water import produced_water_flowsheet as plant
-from prommis.produced_water.paths import REPO_ROOT
-from prommis.produced_water.process import strip_and_carbonation
-
-HERE = REPO_ROOT / "mars_hill"
-
-
-@pytest.mark.unit
-def test_retained_full_chain_basis():
-    with (HERE / "results/unified_mars_hill/summary.csv").open() as stream:
-        cases = {row["case"]: row for row in csv.DictReader(stream)}
-    assert int(cases["Square"]["dof"]) == 0
-    assert int(cases["All controls"]["dof"]) == 10
-    assert round(float(cases["All controls"]["total_usd_t"]), 2) == 16052.79
-    assert round(float(cases["Square"]["total_usd_t"])) == 26639
+from prommis.produced_water.finishing_units import (
+    IonExchangePolisher,
+    SensibleEconomizer,
+    SolidDryer,
+    SolidWasher,
+)
+from prommis.produced_water.reactive_electrolyte_flash import ReactiveElectrolyteFlash
+from prommis.solvent_extraction.solvent_extraction import SolventExtraction
 
 
 @pytest.mark.unit
@@ -81,10 +79,11 @@ def test_operating_window_reports_assays_and_recipe():
         )
 
 
+@pytest.mark.build
 @pytest.mark.unit
 @pytest.mark.parametrize("ratio", [-1, 2])
 def test_operating_window_rejects_invalid_strip_ratio(ratio):
-    from prommis.produced_water.extraction.d2ehdtpa_buphen_accounts import OutsideDomain
+    from prommis.produced_water.feeds import OutsideDomain
 
     settings = {"strip_aqueous_to_organic": ratio}
     window = plant.operating_window("MarsHill", design_point=settings)
@@ -95,6 +94,7 @@ def test_operating_window_rejects_invalid_strip_ratio(ratio):
 
 
 @pytest.mark.component
+@pytest.mark.solver
 def test_wolfcamp_standalone_cascade_reports_internal_recycle():
     pytest.importorskip("epcsaft")
     with pytest.warns(UserWarning, match="Internal mixer-settler organic recycle"):
@@ -109,9 +109,10 @@ def test_wolfcamp_standalone_cascade_reports_internal_recycle():
     assert result["internal_organic_recycle_assumed"] is True
 
 
+@pytest.mark.build
 @pytest.mark.unit
 def test_dilute_feed_rejected_before_ipopt(monkeypatch):
-    from prommis.produced_water.extraction.d2ehdtpa_buphen_accounts import OutsideDomain
+    from prommis.produced_water.feeds import OutsideDomain
 
     def unexpected_solver(*_args, **_kw):
         pytest.fail("The outside-domain feed reached the solver")
@@ -158,9 +159,7 @@ def test_initialize_system_hides_only_record_messages(capfd, monkeypatch):
         with plant.equilibrium_output():
             engine_messages()
 
-    monkeypatch.setattr(
-        strip_and_carbonation, "seed_equilibrium", lambda fs: engine_messages()
-    )
+    monkeypatch.setattr(carbonation, "seed_equilibrium", lambda fs: engine_messages())
     model = SimpleNamespace(
         fs=SimpleNamespace(),
         initialize_finishing=nested_engine_messages,
@@ -187,13 +186,13 @@ def test_brine_feed_and_solvent_system_api():
 
 def _require_finishing_engine():
     pytest.importorskip("epcsaft.examples.li_bicarbonate.model")
-    from idaes.models.unit_models.flash import FlashData
 
     if "phase_outlet_map" not in FlashData.CONFIG:
         pytest.importorskip("epcsaft_pse")
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 def test_custom_brine_and_solvent_live_solve(monkeypatch):
     _require_finishing_engine()
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
@@ -225,6 +224,7 @@ def test_custom_brine_and_solvent_live_solve(monkeypatch):
 
 
 @pytest.mark.component
+@pytest.mark.solver
 def test_build_and_solve_extraction_cascade(monkeypatch):
     pytest.importorskip("epcsaft")
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
@@ -237,6 +237,7 @@ def test_build_and_solve_extraction_cascade(monkeypatch):
 
 
 @pytest.mark.component
+@pytest.mark.solver
 @pytest.mark.parametrize("physical_water", [False, True])
 def test_standalone_westmoreland_uses_assay_and_solvent_stage_count(physical_water):
     pytest.importorskip("epcsaft")
@@ -258,9 +259,9 @@ def test_standalone_westmoreland_uses_assay_and_solvent_stage_count(physical_wat
     assert plant.solve_extraction_cascade(model)["termination"] == "optimal"
 
 
+@pytest.mark.build
 @pytest.mark.component
 def test_held_requires_its_own_fit():
-    pytest.importorskip("epcsaft")
     solvent = plant.SolventSystem(name="D2EHDTPA-Held")
     for builder in (plant.build_extraction_cascade, plant.build_upstream):
         with pytest.raises(ValueError, match="No packaged fit for D2EHDTPA-Held"):
@@ -275,6 +276,7 @@ def test_held_requires_its_own_fit():
         )
 
 
+@pytest.mark.build
 @pytest.mark.component
 def test_structural_issues(monkeypatch):
     _require_finishing_engine()
@@ -288,46 +290,258 @@ def test_structural_issues(monkeypatch):
     dt.assert_no_structural_warnings(ignore_evaluation_errors=True)
 
 
-# Ports that expose a flash's equilibrium batch basis or restate a stream for
-# reporting, so they carry no stream of their own.
-_REPORTING_PORTS = {
+# Reference diagram labels and connections, independent of the reporting registry.
+_UNITS = {
+    "fs.extraction": ("Extraction", SolventExtraction, "PrOMMiS"),
+    "fs.feed_mixer": ("Feed Mixer", Mixer, "IDAES"),
+    "fs.concentration": ("MVR Evaporator", Separator, "IDAES"),
+    "fs.bicarbonation": ("Bicarbonation", Flash, "IDAES"),
+    "fs.ix_polishing": ("IX Polisher", IonExchangePolisher, "PrOMMiS"),
+    "fs.decarbonation": ("Decarbonation", Flash, "IDAES"),
+    "fs.economizer": ("Economizer", HeatExchanger, "IDAES"),
+    "fs.hot_wash": ("Solid Washer", SolidWasher, "PrOMMiS"),
+    "fs.product_handling": ("Solid Dryer", SolidDryer, "PrOMMiS"),
+    "fs.strip.unit": ("Acid Strip", SolventExtraction, "PrOMMiS"),
+    "fs.organic_recycle.splitter": ("Entrainment Splitter", Separator, "IDAES"),
+    "fs.organic_recycle.makeup_mixer": ("Make-up Mixer", Mixer, "IDAES"),
+    "fs.organic_recycle.regeneration": (
+        "NaOH Regenerator",
+        SolventExtraction,
+        "PrOMMiS",
+    ),
+    "fs.organic_recycle.translator": ("Organic Translator", Translator, "IDAES"),
+    "fs.mother_liquor_return.splitter": ("Return Splitter", Separator, "IDAES"),
+    "fs.mother_liquor_return.conditioner": ("HCl Conditioner", Translator, "IDAES"),
+    "fs.cleanup.mixer": ("Reagent Mixer", Mixer, "IDAES"),
+    "fs.cleanup.precipitator": ("Softener", Precipitator, "PrOMMiS"),
+    "fs.cleanup.wash": ("Wash Mixer", Mixer, "IDAES"),
+    "fs.cleanup.filter": ("Cake Filter", Separator, "IDAES"),
+    "fs.cleanup.translator": ("Liquor Translator", Translator, "IDAES"),
+    "fs.carbonation.mixer": ("Soda Mixer", Mixer, "IDAES"),
+    "fs.carbonation.reactor": ("Carbonation", Flash, "IDAES"),
+    "fs.carbonation.splitter": ("Recycle Splitter", Separator, "IDAES"),
+}
+
+_ARCS = {
+    (
+        "fs.mixed_feed",
+        "fs.feed_mixer.outlet",
+        "fs.extraction.mscontactor.aqueous_inlet",
+    ),
+    ("fs.cold_filtrate", "fs.bicarbonation.liquor_outlet", "fs.ix_polishing.inlet"),
+    (
+        "fs.polished_liquor",
+        "fs.ix_polishing.liquor_state",
+        "fs.economizer.cold_side_inlet",
+    ),
+    (
+        "fs.preheated_liquor",
+        "fs.economizer.cold_side_outlet",
+        "fs.decarbonation.preheated_feed",
+    ),
+    ("fs.crude_feed", "fs.crude_cake", "fs.hot_wash.inlet"),
+    ("fs.washed_cake", "fs.hot_wash.outlet", "fs.bicarbonation.cake_feed"),
+    ("fs.co2_recycle", "fs.decarbonation.gas_out", "fs.bicarbonation.gas_feed"),
+    (
+        "fs.mother_liquor",
+        "fs.decarbonation.mother_outlet",
+        "fs.economizer.hot_side_inlet",
+    ),
+    (
+        "fs.cooled_mother",
+        "fs.economizer.hot_side_outlet",
+        "fs.bicarbonation.recycle_feed",
+    ),
+    ("fs.crystal_cake", "fs.decarbonation.cake_outlet", "fs.product_handling.feed"),
+    (
+        "fs.hardness_slip",
+        "fs.ix_polishing.slip_outlet",
+        "fs.product_handling.hardness_inlet",
+    ),
+    (
+        "fs.organic_recycle.loaded_organic",
+        "fs.strip.unit.organic_outlet",
+        "fs.organic_recycle.splitter.inlet",
+    ),
+    (
+        "fs.organic_recycle.returned_organic",
+        "fs.organic_recycle.splitter.returned",
+        "fs.organic_recycle.makeup_mixer.returned",
+    ),
+    (
+        "fs.organic_recycle.regeneration_feed",
+        "fs.organic_recycle.makeup_mixer.outlet",
+        "fs.organic_recycle.regeneration.organic_inlet",
+    ),
+    (
+        "fs.organic_recycle.regenerated_organic",
+        "fs.organic_recycle.regeneration.organic_outlet",
+        "fs.organic_recycle.translator.inlet",
+    ),
+    (
+        "fs.organic_recycle.barren_organic",
+        "fs.organic_recycle.translator.outlet",
+        "fs.extraction.organic_inlet",
+    ),
+    (
+        "fs.mother_liquor_return.returned_liquor",
+        "fs.mother_liquor_return.splitter.returned",
+        "fs.mother_liquor_return.conditioner.inlet",
+    ),
+    (
+        "fs.mother_liquor_return.conditioned_liquor",
+        "fs.mother_liquor_return.conditioner.outlet",
+        "fs.feed_mixer.conditioned_return",
+    ),
+    (
+        "fs.mother_liquor_return.purge",
+        "fs.carbonation.splitter.purge",
+        "fs.mother_liquor_return.splitter.inlet",
+    ),
+    (
+        "fs.cleanup.feed",
+        "fs.cleanup.mixer.outlet",
+        "fs.cleanup.precipitator.aqueous_inlet",
+    ),
+    (
+        "fs.cleanup.slurry_liquor",
+        "fs.cleanup.precipitator.aqueous_outlet",
+        "fs.cleanup.wash.liquor",
+    ),
+    ("fs.cleanup.washed_slurry", "fs.cleanup.wash.outlet", "fs.cleanup.filter.inlet"),
+    (
+        "fs.cleanup.filtrate",
+        "fs.cleanup.filter.filtrate",
+        "fs.cleanup.translator.inlet",
+    ),
+    (
+        "fs.cleanup.concentrator_feed",
+        "fs.cleanup.translator.outlet",
+        "fs.concentration.inlet",
+    ),
+    (
+        "fs.carbonation.feed",
+        "fs.carbonation.mixer.outlet",
+        "fs.carbonation.reactor.inlet",
+    ),
+    (
+        "fs.carbonation.mother_liquor",
+        "fs.carbonation.reactor.liq_outlet",
+        "fs.carbonation.splitter.inlet",
+    ),
+    (
+        "fs.carbonation.recycle",
+        "fs.carbonation.splitter.recycle",
+        "fs.carbonation.mixer.recycle",
+    ),
+    (
+        "fs.carbonation.concentrate_feed",
+        "fs.concentration.concentrate",
+        "fs.carbonation.mixer.concentrate",
+    ),
+}
+
+_RELEASED_PORTS = {
+    "fs.ix_polishing.liquor_state": "fs.ix_polishing.outlet",
+    "fs.economizer.cold_side_inlet": "fs.economizer.cold_inlet",
+    "fs.economizer.cold_side_outlet": "fs.economizer.cold_outlet",
+    "fs.decarbonation.preheated_feed": "fs.decarbonation.liquor_inlet",
+    "fs.economizer.hot_side_inlet": "fs.economizer.hot_inlet",
+    "fs.economizer.hot_side_outlet": "fs.economizer.hot_outlet",
+    "fs.carbonation.reactor.inlet": "fs.carbonation.reactor.aqueous_inlet",
+    "fs.carbonation.reactor.liq_outlet": "fs.carbonation.reactor.aqueous_outlet",
+}
+
+_BOUNDARIES = {
+    "fs.extraction.aqueous_outlet",
+    "fs.extraction.organic_outlet",
+    "fs.feed_mixer.raw_brine",
+    "fs.feed_mixer.bleed_return",
+    "fs.concentration.vapor",
+    "fs.strip.unit.aqueous_inlet",
+    "fs.strip.unit.aqueous_outlet",
+    "fs.strip.unit.organic_inlet",
+    "fs.organic_recycle.splitter.entrained_loss",
+    "fs.organic_recycle.makeup_mixer.makeup",
+    "fs.organic_recycle.regeneration.aqueous_inlet",
+    "fs.organic_recycle.regeneration.aqueous_outlet",
+    "fs.mother_liquor_return.splitter.waste",
+    "fs.cleanup.mixer.strip_liquor",
+    "fs.cleanup.mixer.reagents",
+    "fs.cleanup.precipitator.precipitate_outlet",
+    "fs.cleanup.wash.wash_water",
+    "fs.cleanup.filter.cake",
+    "fs.carbonation.mixer.soda_ash",
+    "fs.carbonation.mixer.bleed_return",
+}
+
+# Batch-basis and reporting views of streams carried on other ports.
+_REPORTING = {
     "fs.bicarbonation.inlet",
-    "fs.bicarbonation.liq_outlet",
-    "fs.bicarbonation.vap_outlet",
-    "fs.bicarbonation.sol_outlet",
     "fs.bicarbonation.filtrate",
     "fs.bicarbonation.recycle_in",
     "fs.ix_polishing.feed",
-    "fs.ix_polishing.outlet",
     "fs.economizer.hot_feed",
+    "fs.decarbonation.mother",
+    "fs.decarbonation.cake",
+}
+_NATIVE_REPORTING = {
+    "fs.bicarbonation.liq_outlet",
+    "fs.bicarbonation.vap_outlet",
+    "fs.bicarbonation.sol_outlet",
+    "fs.ix_polishing.outlet",
     "fs.decarbonation.inlet",
     "fs.decarbonation.liq_outlet",
     "fs.decarbonation.vap_outlet",
     "fs.decarbonation.sol_outlet",
-    "fs.decarbonation.mother",
-    "fs.decarbonation.cake",
 }
-
-# Boundary streams that the model carries without a unit port: (source, destination).
-_PORTLESS_STREAMS = {
-    "conditioner_acid": (None, "fs.mother_liquor_return.conditioner"),
-    "conditioner_co2": ("fs.mother_liquor_return.conditioner", None),
-    "cake_wash_water": (None, "fs.hot_wash"),
-    "wash_filtrate": ("fs.hot_wash", None),
-    "finishing_makeup": (None, "fs.bicarbonation"),
-    "co2_vent": ("fs.decarbonation", None),
-    "finishing_purge": ("fs.decarbonation", None),
-    "dryer_vapor": ("fs.product_handling", None),
-    "product": ("fs.product_handling", None),
+_RELEASED_REPORTING = {
+    "fs.bicarbonation.solid_outlet",
+    "fs.bicarbonation.vapor_outlet",
+    "fs.decarbonation.liquid_outlet",
+    "fs.decarbonation.solid_outlet",
+    "fs.decarbonation.vapor_outlet",
 }
 
 
-# Finishing bleed-return inlets, closed at zero unless the plant is built with that bleed
-# destination. The bleed diagram draws the carbonation route.
-_BLEED_RETURN_PORTS = {
-    "fs.feed_mixer.bleed_return": None,
-    "fs.carbonation.mixer.bleed_return": "bleed_return",
-}
+def _process_units(fs):
+    # A nested contactor belongs to the outer unit even across intermediate blocks.
+    units = {
+        block.name: block
+        for block in fs.component_data_objects(pe.Block, descend_into=True)
+        if isinstance(block, UnitModelBlockData)
+        and not isinstance(block, UnitModelBlock)
+    }
+    for block in units.values():
+        parent = block.parent_block()
+        while parent is not fs and parent.name not in units:
+            parent = parent.parent_block()
+        if parent is fs:
+            yield block
+
+
+def _check_inventory(model, units, native):
+    expected = _UNITS.copy()
+    if not native:
+        for name, cls in {
+            "fs.carbonation.reactor": Precipitator,
+            "fs.bicarbonation": ReactiveElectrolyteFlash,
+            "fs.decarbonation": ReactiveElectrolyteFlash,
+            "fs.economizer": SensibleEconomizer,
+        }.items():
+            expected[name] = (expected[name][0], cls, "PrOMMiS")
+    assert len(units) == 24
+    assert {u.name for u in units} == expected.keys()
+    for unit in units:
+        assert isinstance(unit, expected[unit.name][1]), unit.name
+    inventory = plant.unit_inventory(model)
+    assert len(inventory) == len(units)
+    assert {
+        r["Unit model"]: (r["PFD label"], r["Class"], r["Library"]) for r in inventory
+    } == {
+        name: (label, cls.__name__, library)
+        for name, (label, cls, library) in expected.items()
+    }
 
 
 def _port_data(port):
@@ -338,172 +552,47 @@ def _port_data(port):
     }
 
 
-def _check_drawn_geometry(ax, streams):
-    """Check that every drawn stream starts and ends on the units it connects."""
-    tol = 0.04
-    artists = [*ax.patches, *ax.lines]
-    drawn = {}
-    for key in streams:
-        arrow = next(a for a in ax.patches if a.get_gid() == key)
-        # pylint: disable-next=protected-access
-        points = [tuple(p) for p in arrow._posA_posB]
-        for line in (a for a in ax.lines if a.get_gid() == key):
-            points = [tuple(p) for p in line.get_xydata()] + points[1:]
-        drawn[key] = points
-
-    def on_unit(point, path):
-        patch = next(a for a in artists if a.get_gid() == path)
-        box = patch.get_path().transformed(patch.get_patch_transform()).get_extents()
-        x, y = point
-        inside = box.x0 - tol <= x <= box.x1 + tol and box.y0 - tol <= y <= box.y1 + tol
-        deep = box.x0 + tol < x < box.x1 - tol and box.y0 + tol < y < box.y1 - tol
-        return inside and not deep
-
-    def on_tee(point, key, end):
-        # A branch may join, or leave, another stream of the same destination or source.
-        x, y = point
-        return any(
-            min(a[0], b[0]) - tol <= x <= max(a[0], b[0]) + tol
-            and min(a[1], b[1]) - tol <= y <= max(a[1], b[1]) + tol
-            for other, points in drawn.items()
-            if other != key
-            and getattr(streams[other], end) == getattr(streams[key], end)
-            for a, b in zip(points, points[1:])
-        )
-
-    for key, stream in streams.items():
-        for end, point in (("src", drawn[key][0]), ("dst", drawn[key][-1])):
-            path = getattr(stream, end)
-            if path is not None:
-                assert on_unit(point, path) or on_tee(point, key, end), (key, end)
-
-
+@pytest.mark.build
 @pytest.mark.component
 def test_pfd_unit_and_arc_parity(monkeypatch):
-    pytest.importorskip("epcsaft.examples.li_bicarbonate.model")
-    matplotlib = pytest.importorskip("matplotlib")
-    matplotlib.use("Agg")
-    from pyomo.network import Arc, Port
-
-    import matplotlib.pyplot as plt
-
-    from prommis.produced_water import native_flowsheet, plotting
-
-    fallback_units = {}
-    reporting_ports = _REPORTING_PORTS
-    solid_port = "fs.carbonation.reactor.sol_outlet"
-    if not native_flowsheet.SUPPORTED:
-        pytest.importorskip("epcsaft_pse")
-        fallback_units = {
-            "fs.carbonation.reactor": "Precipitator",
-            "fs.bicarbonation": "ReactiveElectrolyteFlash",
-            "fs.decarbonation": "ReactiveElectrolyteFlash",
-            "fs.economizer": "SensibleEconomizer",
-        }
-        reporting_ports = reporting_ports | {
-            "fs.bicarbonation.solid_outlet",
-            "fs.bicarbonation.vapor_outlet",
-            "fs.decarbonation.liquid_outlet",
-            "fs.decarbonation.solid_outlet",
-            "fs.decarbonation.vapor_outlet",
-        }
-        solid_port = "fs.carbonation.reactor.precipitate_outlet"
-
+    _require_finishing_engine()
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
     model = plant.build()
-    registry = plotting.PFD_UNIT_REGISTRY
-
-    def owning_unit(block):
-        while block is not None and block.name not in registry:
-            block = block.parent_block()
-        return None if block is None else block.name
-
-    # Each unit's class and library are read from the built model.
-    units = {r["Unit model"]: r for r in plant.unit_inventory(model)}
-    assert set(units) == set(registry)
-    for name, unit in units.items():
-        expected = (
-            (fallback_units[name], "PrOMMiS")
-            if name in fallback_units
-            else (registry[name].cls, registry[name].library)
-        )
-        assert (unit["Class"], unit["Library"]) == expected, name
-    # Starred cards identify PrOMMiS unit models in the native diagram.
-    assert {p for p, u in registry.items() if u.new_unit} == {
-        name
-        for name in units.keys() - fallback_units.keys()
-        if any(
-            c.__module__.startswith("prommis.produced_water.unit_models.")
-            for c in type(model.find_component(name)).__mro__
-        )
+    fs = model.fs
+    native = "phase_outlet_map" in FlashData.CONFIG
+    units = list(_process_units(fs))
+    _check_inventory(model, units, native)
+    arcs = list(fs.component_data_objects(Arc, descend_into=True, active=None))
+    replacements = {} if native else _RELEASED_PORTS
+    assert len(arcs) == 28
+    assert {(a.name, a.source.name, a.destination.name) for a in arcs} == {
+        (name, replacements.get(src, src), replacements.get(dst, dst))
+        for name, src, dst in _ARCS
     }
-
-    arcs = {
-        a.name: a
-        for a in model.fs.component_data_objects(Arc, descend_into=True, active=None)
-    }
-    streams = {k: s for k, s in plotting.PFD_STREAMS.items() if s.arc}
-    assert set(arcs) == set(streams)
-    for name, arc in arcs.items():
-        for port, drawn in (
-            (arc.source, streams[name].src),
-            (arc.destination, streams[name].dst),
-        ):
-            # Flowsheet-level boundary ports (fs.crude_cake) have no owning unit.
-            assert owning_unit(port.parent_block()) in (drawn, None), name
-            assert drawn in registry, name
-    # fs.crude_cake restates the Carbonator precipitate.
-    assert streams["fs.crude_feed"].src == "fs.carbonation.reactor"
+    assert fs.crude_feed.source is fs.crude_cake
+    reactor = fs.carbonation.reactor
+    solid = reactor.sol_outlet if native else reactor.precipitate_outlet
     assert (
-        registry["fs.carbonation.reactor"].cls,
-        registry["fs.carbonation.reactor"].library,
-    ) == ("Flash", "IDAES")
-    assert arcs["fs.crude_feed"].source is model.fs.crude_cake
-
-    # Every unit port that no Arc reaches is drawn as a boundary or linked stream.
-    ports = {
-        p.name: p
-        for name in units
-        for p in model.find_component(name).component_data_objects(
-            Port, descend_into=False
-        )
-    }
-    joined = [_port_data(p) for a in arcs.values() for p in (a.source, a.destination)]
-    open_ports = {
-        name
-        for name, port in ports.items()
+        fs.carbonation.product_mol.expr
+        is solid.flow_mol_comp[0, "C" if native else "Li2CO3"]
+    )
+    joined = [_port_data(p) for a in arcs for p in (a.source, a.destination)]
+    unjoined = {
+        port.name
+        for unit in units
+        for port in unit.component_data_objects(Port, descend_into=False)
         if not any(_port_data(port) <= data for data in joined)
     }
-    carried = {p: s for s in plotting.PFD_STREAMS.values() for p in s.ports}
-    carried[solid_port] = carried.pop("fs.carbonation.reactor.sol_outlet")
-    assert open_ports - reporting_ports == set(carried) | set(_BLEED_RETURN_PORTS)
-    # pylint: disable-next=protected-access
-    with_bleed = {p: s.key for s in plotting._streams(True) for p in s.ports}
-    for name, key in _BLEED_RETURN_PORTS.items():
-        port = ports[name]
+    reporting = _NATIVE_REPORTING if native else _RELEASED_REPORTING
+    assert unjoined == _BOUNDARIES | _REPORTING | reporting | {solid.name}
+    for mixer in (fs.feed_mixer, fs.carbonation.mixer):
         assert all(
-            v.fixed and v.value == 0 for v in port.vars["flow_mol_comp"].values()
+            v.fixed and v.value == 0 for v in mixer.bleed_return.flow_mol_comp.values()
         )
-        assert name not in carried and with_bleed.get(name) == key, name
-    for name, stream in carried.items():
-        assert owning_unit(ports[name].parent_block()) in (stream.src, stream.dst), name
-    assert {
-        k: (s.src, s.dst)
-        for k, s in plotting.PFD_STREAMS.items()
-        if not s.arc and not s.ports
-    } == _PORTLESS_STREAMS
-
-    for bleed in (False, True):
-        fig, ax = plotting.plot_flowsheet(show_bleed_return=bleed, show=False)
-        # pylint: disable-next=protected-access
-        expected = {s.key: s for s in plotting._streams(bleed)}
-        drawn = {a.get_gid() for a in [*ax.patches, *ax.lines]} - {None}
-        assert drawn == set(registry) | set(expected)
-        _check_drawn_geometry(ax, expected)
-        plt.close(fig)
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @pytest.mark.parametrize(
     ("destination", "fraction", "expected"),
     [("none", 0, 16052.79), ("carbonation", 1, 15873.10)],
@@ -537,9 +626,48 @@ def test_live_full_chain(destination, fraction, expected, monkeypatch):
     assert any("O_A" in item["Input"] for item in inputs)
     assert any("BuPhen" in item["Input"] for item in inputs)
     check_detailed_stream_table(model, row, streams)
+    _check_finishing_boundaries(model, row)
 
 
-@pytest.mark.component
+def _check_finishing_boundaries(model, row):
+    chem = pytest.importorskip("epcsaft.examples.li_bicarbonate.model")
+    fs = model.fs
+    wash, dryer = fs.hot_wash, fs.product_handling
+    cold, hot = fs.bicarbonation, fs.decarbonation
+    flow_l_h = model.unified_candidate["objective"]["capacity_m3_h"] * 1000
+    crude = pe.value(fs.carbonation.product_mol) * flow_l_h * 0.07389
+    assert pe.value(fs.crude_cake.lce_kg_h[0]) == pytest.approx(crude)
+    assert pe.value(wash.wash_water_kg_h[0]) == pytest.approx(
+        crude * pe.value(wash.wash_ratio)
+    )
+    assert pe.value(wash.wash_loss_kg_h[0]) == pytest.approx(row["wash_loss_kg_h"])
+    product = pe.value(dryer.product_lce_kg_h[0])
+    assert product == pytest.approx(row["dry_product_kg_h"])
+    assert pe.value(dryer.water_evaporated_kg_h[0]) == pytest.approx(
+        product * 0.105 / 0.895
+    )
+    assert crude == pytest.approx(
+        product + row["wash_loss_kg_h"] + row["purge_loss_kg_h"], abs=1e-6
+    )
+
+    # The drain includes both purged mother liquor and liquor retained by crystals.
+    batches = 1000 * pe.value(cold.circulation)
+    drain_l_h = 1000 * (
+        batches * pe.value(hot.liquid_volume_m3) - pe.value(hot.mother.liquid_m3_h)
+    )
+    assert pe.value(cold.water_makeup_mol_h) == pytest.approx(
+        drain_l_h * pe.value(hot.mother.water_equiv_mol_l)
+    )
+    gross = batches * pe.value(hot.vapor_mol_comp[chem.GAS]) * 0.04401
+    vent = gross * (1 - pe.value(hot.co2_capture))
+    assert gross == pytest.approx(vent + pe.value(cold.gas_feed.co2_kg_h[0]))
+    assert pe.value(cold.co2_makeup_kg_h) == pytest.approx(
+        vent + drain_l_h * pe.value(hot.mother.excess_co2_mol_l) * 0.04401
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.solver
 def test_screen_operating_controls(monkeypatch):
     _require_finishing_engine()
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
@@ -575,10 +703,6 @@ def test_screen_operating_controls(monkeypatch):
 
 
 def check_detailed_stream_table(model, row, streams):
-    matplotlib = pytest.importorskip("matplotlib")
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
     table = plant.detailed_stream_table(model, row)
     assert [name.split()[0] for name in table.columns] == [
         f"S{i}" for i in range(1, 13)
@@ -612,107 +736,3 @@ def check_detailed_stream_table(model, row, streams):
     )
     assert li["S1"] == pytest.approx(streams[0]["Li (kg/h)"], abs=0.01)
     assert table.loc["LiB2A (kg/h)", "S1 Raw brine"] == "—"
-
-    fig, _ = plant.plot_flowsheet(model=model, row=row, title="Solved", show=False)
-    texts = {t.get_text() for t in fig.axes[0].texts}
-    assert {f"S{i}" for i in range(1, 13)} <= texts
-    assert any(f"{row['Na_ppm']:.1f} ppm Na" in t for t in texts)
-    plt.close(fig)
-
-
-@pytest.mark.unit
-def test_plotting_helpers_render_without_epcsaft():
-    matplotlib = pytest.importorskip("matplotlib")
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    cases = {
-        "Baseline": {
-            "capex_usd_t": 4000.0,
-            "fom_usd_t": 1500.0,
-            "vom_usd_t": 10500.0,
-            "buphen_vom_usd_t": 6000.0,
-            "other_vom_usd_t": 4500.0,
-        }
-    }
-    fig1, _ = plant.plot_cost_breakdown(cases, show=False)
-    fig2, _ = plant.plot_purge_tradeoff(
-        [
-            {"Bleed (%)": 2.0, "Cost (USD/t)": 15800.0, "Na (mg/kg carbonate)": 140.0},
-            {"Bleed (%)": 6.0, "Cost (USD/t)": 16053.0, "Na (mg/kg carbonate)": 100.0},
-        ],
-        show=False,
-    )
-    fig3, _ = plant.plot_cost_uncertainty([14000.0, 16000.0, 18000.0], show=False)
-    fig4, _ = plant.plot_flowsheet(
-        highlight=("cold_bicarb", "hot_recryst", "bleed_return"),
-        show=False,
-    )
-    fig5, _ = plant.plot_cost_sensitivity(show=False)
-    fig6, _ = plant.plot_cost_waterfall(show=False)
-    fig7, _ = plant.plot_buphen_sensitivity(
-        {
-            "buphen_price_usd_kg": 569.0,
-            "buphen_kg_per_t": 13.7,
-            "total_usd_t": 16053.0,
-        },
-        quote=200.0,
-        show=False,
-    )
-    screened = [
-        {
-            "control": name,
-            "base": 1.0,
-            "optimum": optimum,
-            "lower": 0.5,
-            "upper": 2.0,
-            "base_usd_t": 26639.0,
-            "opt_usd_t": 26639.0 - saving,
-            "savings_usd_t": saving,
-            "overall_pct": 92.0,
-            "Na_ppm": na,
-        }
-        for name, optimum, saving, na in (
-            ("hot_C", 0.5, 100.0, 26.0),
-            ("B", 0.6, 8295.0, 27.0),
-            ("bleed_fraction", 0.04, 1527.0, 99.98),
-        )
-    ]
-    fig8, ax8 = plant.plot_control_sensitivity(
-        screened, simultaneous_usd_t=16053.0, show=False
-    )
-    ticks = [t.get_text() for t in ax8.get_yticklabels()]
-    assert ticks[-1] == "BuPhen molarity (B)"  # largest saving drawn on top
-    texts = {t.get_text() for t in ax8.texts}
-    assert {"−$8,295/t", "1 → 0.5  (at bound)", "1 → 0.04  (Na limit)"} <= texts
-    legend = [t.get_text() for t in fig8.legends[0].get_texts()]
-    assert "All ten together: −$10,586/t ($16,053/t)" in legend
-    for fig in (fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8):
-        plt.close(fig)
-
-
-@pytest.mark.unit
-def test_flowsheet_cards_follow_built_unit_class():
-    from prommis.produced_water import plotting
-
-    def built(name, module):
-        return type(name, (), {"__module__": module})()
-
-    spec = plotting.PFD_UNIT_REGISTRY["fs.bicarbonation"]
-    # pylint: disable=protected-access
-    native = plotting._as_built(spec, built("_ScalarFlash", "idaes.models.flash"))
-    assert native == spec
-    assert (spec.cls, spec.library, spec.new_unit) == ("Flash", "IDAES", False)
-    reactive = plotting._as_built(
-        spec,
-        built(
-            "_ScalarReactiveElectrolyteFlash",
-            "prommis.produced_water.unit_models.reactive_electrolyte_flash",
-        ),
-    )
-    assert (reactive.cls, reactive.library, reactive.new_unit) == (
-        "ReactiveElectrolyteFlash",
-        "PrOMMiS",
-        True,
-    )
-    assert plotting._as_built(spec, None) == spec

@@ -1,0 +1,18 @@
+{
+  "parameter_values": {
+    "k_Li_CO3": -2.3809500155192276,
+    "k_Na_CO3": -2.261133119460053,
+    "a": -6.311775607671013,
+    "ln_k_at_343_15_k": -6.891922503137433
+  },
+  "fixed_b_K": -199.0774071793021,
+  "temperature_k": 343.15,
+  "units": {
+    "k_Li_CO3": "dimensionless",
+    "k_Na_CO3": "dimensionless",
+    "a": "dimensionless",
+    "ln_k_at_343_15_k": "dimensionless",
+    "fixed_b_K": "K"
+  },
+  "source": "Wang (2018) Tables 5 and 6 at 343.15 K and Zhou (2021) Tables 3 and 4 at 323.15 and 348.15 K"
+}

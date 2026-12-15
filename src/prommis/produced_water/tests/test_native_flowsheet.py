@@ -19,10 +19,10 @@ from idaes.models.unit_models.heat_exchanger import HeatExchangerData
 
 import pytest
 
-from prommis.produced_water import native_flowsheet as native
+from prommis.produced_water import finishing_flash as native
 from prommis.produced_water import produced_water_flowsheet as plant
-from prommis.produced_water.finishing.finishing import K_FIT
-from prommis.produced_water.native_properties import EpcsaftElectrolyteParameterBlock
+from prommis.produced_water.finishing import K_FIT
+from prommis.produced_water.finishing_properties import EpcsaftElectrolyteParameterBlock
 
 pytest.importorskip("epcsaft.examples.li_bicarbonate.model")
 pytest.importorskip("epcsaft")
@@ -33,6 +33,7 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.mark.component
+@pytest.mark.solver
 def test_flash_initialize_and_report(capsys):
     # pylint: disable-next=import-error
     from epcsaft.examples.li_bicarbonate.model import case
@@ -85,6 +86,7 @@ def test_flash_initialize_and_report(capsys):
 
 
 @pytest.mark.component
+@pytest.mark.solver
 def test_heat_exchanger_on_liquid_states():
     # pylint: disable-next=import-error
     from epcsaft.examples.li_bicarbonate.model import case
@@ -182,7 +184,8 @@ def check_flash_balances(unit):
     assert abs(sum(masses[j] * residual[j] for j in masses) / 1000) < 1e-9
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @pytest.mark.parametrize(
     "scenario,expected",
     [
@@ -202,7 +205,7 @@ def test_full_plant(scenario, expected):
             brine=plant.BrineFeed("CustomSite", assay),
             solvent=replace(plant.D2EHDTPA_BUPHEN, unit_prices={"BuPhen": 35.0}),
         )
-    model = native.build(**options)
+    model = plant.build(flash_builder=native.add_native_flash, **options)
     plant.set_operating_conditions(model)
     plant.set_scaling(model)
     plant.initialize_system(model)

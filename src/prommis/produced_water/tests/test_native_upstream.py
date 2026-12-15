@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 from collections import Counter
+from importlib.util import find_spec
 
 import pyomo.environ as pe
 from pyomo.network import Arc
@@ -20,9 +21,9 @@ from idaes.models.unit_models.heat_exchanger import HeatExchangerData
 
 import pytest
 
+from prommis.produced_water import costing, feeds, finishing
 from prommis.produced_water import produced_water_flowsheet as pw
-from prommis.produced_water.finishing import finishing
-from prommis.produced_water.process import costing, design
+from prommis.produced_water import solvent_extraction
 
 pytest.importorskip("epcsaft")
 
@@ -51,18 +52,20 @@ def solve_square(model):
     return row
 
 
+@pytest.mark.build
 @pytest.mark.component
 def test_feed_derived_stage_profile_for_feed_without_potassium():
-    _, record = design.selected_plants()["MarsHill", "all_data"]
+    record = feeds.reference_plant()
     job = dict(record["candidate"], site="Westmoreland")
-    model, _, _ = design.build_d2(job, record, custom=True)
+    model, _, _ = solvent_extraction.build_d2(job, record, custom=True)
 
     # The Westmoreland assay reports 117 mg/L lithium and no potassium.
     assert model.case.feeds[0]["lithium-cation"] == pytest.approx(0.117 / 6.941)
     assert "potassium-cation" not in model.fs.aqueous_properties.component_list
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_westmoreland_square_and_optimized():
     model = pw.build(site="Westmoreland")
@@ -107,7 +110,8 @@ def test_westmoreland_square_and_optimized():
     assert all(costs[k] > 0 for k in ("capex_usd_t", "fom_usd_t", "vom_usd_t"))
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 @pytest.mark.parametrize("capacity_m3_h", [100, 1000])
 def test_capacity_sizing_and_absolute_finishing_closure(capacity_m3_h):
@@ -145,7 +149,9 @@ def test_capacity_sizing_and_absolute_finishing_closure(capacity_m3_h):
     }
 
 
+@pytest.mark.build
 @pytest.mark.component
+@pytest.mark.solver
 def test_magnesium_free_feed_reaches_cleanup_as_zero():
     assay = pw.BrineFeed.from_site("MarsHill").ions_mg_l | {"Mg": 0}
     model = pw.build_upstream(brine=pw.BrineFeed("Mg-free", assay))
@@ -155,7 +161,8 @@ def test_magnesium_free_feed_reaches_cleanup_as_zero():
     assert pe.value(state["Ca"]) > 0
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_hardness_free_feed_has_no_sludge_duty_or_cake_hardness():
     assay = pw.BrineFeed.from_site("MarsHill").ions_mg_l | dict(K=0, Mg=0, Ca=0, Sr=0)
@@ -173,7 +180,8 @@ def test_hardness_free_feed_has_no_sludge_duty_or_cake_hardness():
     )
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 @pytest.mark.parametrize("mother_assay", [None, {"K": 0.01}])
 def test_potassium_in_crude_cake_on_potassium_free_brine(mother_assay):
@@ -187,7 +195,8 @@ def test_potassium_in_crude_cake_on_potassium_free_brine(mother_assay):
         assert row["K_ppm"] > 0
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_crude_cake_assay_and_naoh_purchase_override():
     price = 2 * costing.PRICES["NaOH"]
@@ -229,7 +238,8 @@ def test_crude_cake_assay_and_naoh_purchase_override():
     ) == pytest.approx(price)
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_wolfcamp_relaxed_design_range_and_caustic_bound():
     solvent = pw.SolventSystem(design_range={"sites_mol_l": (0.010, 0.060)})
@@ -245,7 +255,8 @@ def test_wolfcamp_relaxed_design_range_and_caustic_bound():
     assert abs(row["li_closure_kg_h"]) < 1e-6
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_wolfcamp_native_square_and_optimum():
     recycle_warning = "Internal mixer-settler organic recycle"
@@ -273,6 +284,7 @@ def test_wolfcamp_native_square_and_optimum():
         assert row["purity_pct"] >= 99.5 and row["Na_ppm"] <= 100
 
 
+@pytest.mark.build
 @pytest.mark.component
 @requires_native_flash
 def test_zero_epcsaft_blocks_on_canonical_flowsheet(monkeypatch):
@@ -302,7 +314,8 @@ def test_zero_epcsaft_blocks_on_canonical_flowsheet(monkeypatch):
     ) == {"SolidWasher": 1, "IonExchangePolisher": 1, "SolidDryer": 1}
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 def test_canonical_flowsheet_solves_without_epcsaft_pse():
     script = """
@@ -349,7 +362,8 @@ assert not attempted, attempted
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @pytest.mark.skipif(NATIVE_FLASH, reason="requires released IDAES Flash fallback")
 def test_carbonation_fallback_without_phase_outlet_map(monkeypatch):
     from prommis.precipitate.precipitator import PrecipitatorData
@@ -362,12 +376,22 @@ def test_carbonation_fallback_without_phase_outlet_map(monkeypatch):
         model.fs.carbonation.product_mol.expr is precipitate.flow_mol_comp[0, "Li2CO3"]
     )
     assert_no_legacy_blocks(model)
-    pytest.importorskip("epcsaft_pse")
+    if find_spec("epcsaft_pse") is None:
+        with pytest.raises(ModuleNotFoundError, match="epcsaft-pse"):
+            pw.add_finishing_package(model, square_start=True)
+        return
+    legacy = pytest.importorskip("epcsaft_pse")
     pw.add_finishing_package(model, square_start=True)
+    for flash in (model.fs.bicarbonation, model.fs.decarbonation):
+        assert isinstance(flash.equilibrium, legacy.EpcsaftBlock)
+        assert isinstance(flash.liquid_density, legacy.EpcsaftBlock)
+        assert flash.equilibrium.config.mode == "equilibrium"
+        assert pe.value(flash.liquid_density.outputs["density", None]) > 0
     solve_square(model)
 
 
-@pytest.mark.component
+@pytest.mark.integration
+@pytest.mark.solver
 @requires_native_flash
 @pytest.mark.parametrize(
     ("route", "target"),

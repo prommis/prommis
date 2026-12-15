@@ -5,3 +5,7 @@
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
 """Models for treating and recovering resources from produced water."""
+
+from pathlib import Path
+
+_DATA_DIR = Path(__file__).resolve().parent / "data"

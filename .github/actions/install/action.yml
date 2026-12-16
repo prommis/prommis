@@ -59,8 +59,14 @@ runs:
       shell: bash -l {0}
       run: |
         echo '::group::Output of "idaes get-extensions" command'
-        idaes get-extensions --verbose
+        idaes get-extensions --release 4.0.0rc3 --verbose
         echo '::endgroup::'
+    - name: Install OS dependencies for IDAES extensions
+      if: runner.os == 'Linux'
+      shell: bash -l {0}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgfortran5 libgomp1 liblapack3 libblas3
 
     - name: Display environment info
       shell: bash -l {0}

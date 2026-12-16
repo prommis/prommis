@@ -1,0 +1,15 @@
+{
+  "ln_K_Li_Mg_Ca": [
+    6.264090711817285,
+    6.001440961346725,
+    5.087148457736258
+  ],
+  "temperature_K": 298.15,
+  "pressure_Pa": 101325.0,
+  "reference_states": "aqueous molal infinite dilution; organic 1 mol/L infinite dilution in dodecane; D/alpha dimensionless on declared input litres",
+  "aqueous_basis": "packet",
+  "evidence_type": "calibration plus a partial holdout; not physical validation of MS-2",
+  "activity_error_label": "CONDITIONAL on figiel-2025-chloride-activity-refit/2: provisional packet (relaxed fit target; independent review pending); binary MgCl2/CaCl2 only, 298.15 K, 1 bar, 0.001-4.5 mol/kg; not qualified for mixed brines; 73/168 rows above 0.02 decade; Mg/Ca-water and Mg/Ca-chloride k_ij at bounds (not identified); no Sr2+ parameters (Sr lumped into Ca)",
+  "fit_locator": "Raiguel et al., doi:10.1039/d4gc04760e, Fig. 7, p. 1200",
+  "description": "provisional: relaxed target. MgCl2: gamma max/mean 0.06407599491/0.02947203674, Phi max/mean 0.03957717574/0.01578270588 decade; CaCl2: gamma max/mean 0.04834780429/0.02311442551, Phi max/mean 0.0334417264/0.01328778411 decade. Binary aqueous MgCl2/CaCl2 at 298.15 K, 1 bar, 0.001-4.5 mol/kg on unchanged /1 aqueous LiCl/NaCl/KCl basis. Original 0.02-decade target not met; relaxed 2026-10-06. Boundary optimum, k_ij not identified. No mixed-salt, ternary, temperature, density, caloric or alcohol qualification. No global-optimum, covariance or physical-validation claim. Inherits /1 Na/K feasible-point and identification limits. Independent review pending."
+}

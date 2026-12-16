@@ -1,0 +1,6 @@
+assumption_id,parameter,base,low,high,units,currency_year,distribution,evidence_class,source_or_basis,rationale,cost_account
+organic_density,formulated_organic_density,0.90,0.80,1.00,kg/L,not_applicable,triangular,assumption,screening physical-property surrogate,Required because circuit diluent is a bookkeeping carrier,application
+settler_depth,settler_depth,1.0,0.5,1.5,m,not_applicable,triangular,assumption,hydraulic screening geometry,Converts connected settler area to active volume,application design equation
+mixer_power_density,mixer_power_density,0.50,0.20,1.00,kW/m3,not_applicable,triangular,assumption,screening mixer duty range,Converts connected mixing holdup to mixer power,application design equation
+pump_head,pump_head,20,10,40,m,not_applicable,triangular,assumption,screening hydraulic duty,Used with connected liquid rate to compute pump power,application design equation
+pump_efficiency,pump_efficiency,0.70,0.55,0.85,dimensionless,not_applicable,triangular,assumption,screening pump efficiency range,Used with connected liquid rate and pump head,application design equation

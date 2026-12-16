@@ -1,0 +1,7 @@
+{
+  "site_basis_li_mol_L": 0.024204,
+  "stage_counts": [1, 2, 3, 4, 5],
+  "strip_fractions": {"base": {"Li": 0.94, "Na": 0.94, "Mg": 0.91, "Ca": 0.91, "Sr": 0.91}, "optimistic": {"Li": 1.0, "Na": 1.0, "Mg": 1.0, "Ca": 1.0, "Sr": 1.0}},
+  "octanol_1": {"vol_fraction": 0.05, "pure_water_solubility_kg_m3": 0.54, "density_kg_L": 0.8262, "density_temperature_K": 298.15, "solubility_source": "Yaws et al., Waste Management 17:541-547 (1997); PubChem CID957 Solubility, HSDB reference41", "density_source": "CRC Handbook 95th ed., p.3-426; PubChem CID957 Density, HSDB reference41", "url": "https://pubchem.ncbi.nlm.nih.gov/compound/957"},
+  "octanol_2": {"vol_fraction": 0.20, "pure_water_solubility_kg_m3": 1.12, "density_kg_L": 0.8193, "density_temperature_K": 293.15, "solubility_source": "Amidon, Yalkowsky and Leung, J Pharm Sci 63:1858-1866 (1974), doi:10.1002/jps.2600631207; PubChem CID20083 Solubility, HSDB reference33", "density_source": "CRC Handbook 95th ed., p.3-427; PubChem CID20083 Density, HSDB reference33; 20C value used without correction for screening entrainment", "url": "https://pubchem.ncbi.nlm.nih.gov/compound/20083"}
+}

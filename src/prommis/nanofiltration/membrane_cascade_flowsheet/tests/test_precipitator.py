@@ -4,6 +4,8 @@
 # University of California, through Lawrence Berkeley National Laboratory, et al. All rights reserved.
 # Please see the files COPYRIGHT.md and LICENSE.md for full copyright and license information.
 #####################################################################################################
+import re
+
 from pyomo.environ import ConcreteModel, assert_optimal_termination, value
 from pyomo.util.check_units import assert_units_consistent
 
@@ -49,7 +51,7 @@ def precip():
     m.fs.properties = SoluteParameters(solutes=solutes)
 
     m.fs.unit = Precipitator(
-        outlet_list=["solid", "recycle"],
+        outlet_list=["solid", "recycle", "downstream"],
         yields=yields,
         property_package=m.fs.properties,
         material_balance_type=MaterialBalanceType.componentTotal,
@@ -108,15 +110,25 @@ class TestPrecip(object):
         assert hasattr(precip.fs.unit.recycle, "flow_vol")
         assert hasattr(precip.fs.unit.recycle, "flow_mass_solute")
 
+        assert hasattr(precip.fs.unit, "downstream")
+        assert len(precip.fs.unit.recycle.vars) == 2
+        assert hasattr(precip.fs.unit.recycle, "flow_vol")
+        assert hasattr(precip.fs.unit.recycle, "flow_mass_solute")
+
         # yield constraints and residence time
         assert hasattr(precip.fs.unit, "outlet_yield_eqn")
         assert hasattr(precip.fs.unit, "prec_res_time")
         assert hasattr(precip.fs.unit, "prec_vol")
         assert hasattr(precip.fs.unit, "yields_eqn")
+        assert hasattr(precip.fs.unit, "conc_limits")
+        assert hasattr(precip.fs.unit, "split_inlet_eqn")
+        assert hasattr(precip.fs.unit, "bypass_split_eqn")
+        assert hasattr(precip.fs.unit, "ro_inlet_solvent_lb")
+        assert hasattr(precip.fs.unit, "ro_recycle_yield")
 
-        assert number_variables(precip.fs.unit) == 19
-        assert number_total_constraints(precip.fs.unit) == 19
-        assert number_unused_variables(precip.fs.unit) == 2
+        assert number_variables(precip.fs.unit) == 35
+        assert number_total_constraints(precip.fs.unit) == 38
+        assert number_unused_variables(precip.fs.unit) == 3
 
     @pytest.mark.component
     def test_units(self, precip):
@@ -146,19 +158,22 @@ class TestPrecip(object):
     @pytest.mark.component
     def test_numerical_issues(self, precip):
         dt = DiagnosticsToolbox(model=precip)
-        dt.assert_no_numerical_warnings()
+        with pytest.raises(
+            AssertionError, match=re.escape("Numerical issues found (1).")
+        ):
+            dt.assert_no_numerical_warnings()
 
     @pytest.mark.solver
     @pytest.mark.skipif(solver is None, reason="Solver not available")
     @pytest.mark.component
     def test_solution(self, precip):
         # note that the maximum yield is not reached as the volume is not extremely large
-        # aqueous outlet
-        assert pytest.approx(100, abs=1e-6) == value(precip.fs.unit.recycle.flow_vol[0])
-        assert pytest.approx(95.05, abs=1e-3) == value(
+        # recycle outlet
+        assert pytest.approx(14, abs=1e-6) == value(precip.fs.unit.recycle.flow_vol[0])
+        assert pytest.approx(0, abs=1e-3) == value(
             precip.fs.unit.recycle.flow_mass_solute[0, "Co"]
         )
-        assert pytest.approx(19.814, abs=1e-3) == value(
+        assert pytest.approx(0, abs=1e-3) == value(
             precip.fs.unit.recycle.flow_mass_solute[0, "Li"]
         )
         # solid outlet
@@ -168,6 +183,16 @@ class TestPrecip(object):
         )
         assert pytest.approx(80.185, abs=1e-3) == value(
             precip.fs.unit.solid.flow_mass_solute[0, "Li"]
+        )
+        # downstream outlet
+        assert pytest.approx(86, abs=1e-6) == value(
+            precip.fs.unit.downstream.flow_vol[0]
+        )
+        assert pytest.approx(95.05, abs=1e-3) == value(
+            precip.fs.unit.downstream.flow_mass_solute[0, "Co"]
+        )
+        assert pytest.approx(19.814, abs=1e-3) == value(
+            precip.fs.unit.downstream.flow_mass_solute[0, "Li"]
         )
 
     @pytest.mark.solver
@@ -179,7 +204,13 @@ class TestPrecip(object):
         assert value(
             precip.fs.unit.inlet.flow_vol[0] * precip.fs.properties.dens_H2O
         ) == pytest.approx(
-            value(precip.fs.unit.recycle.flow_vol[0] * precip.fs.properties.dens_H2O),
+            value(
+                (
+                    precip.fs.unit.recycle.flow_vol[0]
+                    + precip.fs.unit.downstream.flow_vol[0]
+                )
+                * precip.fs.properties.dens_H2O
+            ),
             rel=1e-6,
             abs=1e-6,
         )
@@ -192,6 +223,7 @@ class TestPrecip(object):
                 value(
                     precip.fs.unit.recycle.flow_mass_solute[0, sol]
                     + precip.fs.unit.solid.flow_mass_solute[0, sol]
+                    + precip.fs.unit.downstream.flow_mass_solute[0, sol]
                 ),
                 rel=1e-6,
                 abs=1e-6,

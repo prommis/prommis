@@ -185,13 +185,11 @@ class TestFlowsheet(object):
                 m.fs.precipitator["permeate"].volume.fix(500)
 
                 if mix == "tube":
-                    # DOF = 3*NS*NT + NS - NT - 2
-                    assert (
-                        degrees_of_freedom(m) == 3 * stages * tubes + stages - tubes - 2
-                    )
+                    # DOF = 3*NS*NT + NS - NT
+                    assert degrees_of_freedom(m) == 3 * stages * tubes + stages - tubes
                 if mix == "stage":
-                    # DOF = NS*(NT + 3) - 3
-                    assert degrees_of_freedom(m) == stages * (tubes + 3) - 3
+                    # DOF = NS*(NT + 3) - 1
+                    assert degrees_of_freedom(m) == stages * (tubes + 3) - 1
 
     @pytest.mark.solver
     @pytest.mark.skipif(solver is None, reason="Solver not available")
@@ -327,46 +325,55 @@ class TestFlowsheet(object):
         assert pytest.approx(0, abs=1e-6) == value(
             m.fs.precipitator["retentate"].solid.flow_vol[0]
         )
-        assert pytest.approx(893.679, abs=1e-3) == value(
+        assert pytest.approx(599.13, abs=1e-3) == value(
             m.fs.precipitator["retentate"].solid.flow_mass_solute[0, "Co"]
         )
-        assert pytest.approx(2.320, abs=1e-3) == value(
+        assert pytest.approx(0.59, abs=1e-3) == value(
             m.fs.precipitator["retentate"].solid.flow_mass_solute[0, "Li"]
         )
         assert pytest.approx(0, abs=1e-6) == value(
             m.fs.precipitator["permeate"].solid.flow_vol[0]
         )
-        assert pytest.approx(9.349, abs=1e-3) == value(
+        assert pytest.approx(10.353, abs=1e-3) == value(
             m.fs.precipitator["permeate"].solid.flow_mass_solute[0, "Co"]
         )
         assert pytest.approx(135.999, abs=1e-3) == value(
             m.fs.precipitator["permeate"].solid.flow_mass_solute[0, "Li"]
         )
+        assert pytest.approx(94.158, abs=1e-3) == value(
+            m.fs.precipitator["permeate"].downstream.flow_vol[0]
+        )
+        assert pytest.approx(1019.832, abs=1e-3) == value(
+            m.fs.precipitator["permeate"].downstream.flow_mass_solute[0, "Co"]
+        )
+        assert pytest.approx(31.062, abs=1e-3) == value(
+            m.fs.precipitator["permeate"].downstream.flow_mass_solute[0, "Li"]
+        )
 
-        # solvent exit outlet
-        assert pytest.approx(100, abs=1e-6) == value(
+        # solvent exit outlet (unused, solvent is exiting downstream from precipitator)
+        assert pytest.approx(0, abs=1e-6) == value(
             m.fs.split_precipitate_recycle.waste.flow_vol[0]
         )
-        assert pytest.approx(796.971, abs=1e-3) == value(
+        assert pytest.approx(0, abs=1e-3) == value(
             m.fs.split_precipitate_recycle.waste.flow_mass_solute[0, "Co"]
         )
-        assert pytest.approx(31.679, abs=1e-3) == value(
+        assert pytest.approx(0, abs=1e-3) == value(
             m.fs.split_precipitate_recycle.waste.flow_mass_solute[0, "Li"]
         )
 
         # membrane cascade recoveries
-        assert pytest.approx(0.5178, abs=1e-4) == value(m.rec_perc_co)
-        assert pytest.approx(0.9353, abs=1e-4) == value(m.rec_perc_li)
+        assert pytest.approx(0.3662, abs=1e-4) == value(m.rec_perc_co)
+        assert pytest.approx(0.9846, abs=1e-4) == value(m.rec_perc_li)
 
         # overall system recoveries
-        assert pytest.approx(0.525, abs=1e-3) == value(value(m.prec_perc_co))
+        assert pytest.approx(0.352, abs=1e-3) == value(value(m.prec_perc_co))
         assert pytest.approx(0.799, abs=1e-3) == value(value(m.prec_perc_li))
 
         # membrane length
-        assert pytest.approx(1105.388, abs=1e-3) == value(value(m.fs.stage[1].length))
+        assert pytest.approx(1232.076, abs=1e-3) == value(value(m.fs.stage[1].length))
 
         # objective
-        assert pytest.approx(893.679, abs=1e-3) == value(value(m.prec_co_obj))
+        assert pytest.approx(599.13, abs=1e-3) == value(value(m.prec_co_obj))
 
         # flows all greater than 0
         for i in m.component_data_objects(Var):
@@ -404,7 +411,9 @@ class TestFlowsheet(object):
             value(
                 (
                     m.fs.precipitator["permeate"].solid_state[0].flow_vol
+                    + m.fs.precipitator["permeate"].downstream_state[0].flow_vol
                     + m.fs.precipitator["retentate"].solid_state[0].flow_vol
+                    + m.fs.precipitator["retentate"].downstream_state[0].flow_vol
                     + m.fs.split_precipitate_recycle.waste_state[0].flow_vol
                 )
                 * m.fs.properties.dens_H2O
@@ -420,8 +429,14 @@ class TestFlowsheet(object):
             ) == pytest.approx(
                 value(
                     m.fs.precipitator["permeate"].solid_state[0].flow_mass_solute[sol]
+                    + m.fs.precipitator["permeate"]
+                    .downstream_state[0]
+                    .flow_mass_solute[sol]
                     + m.fs.precipitator["retentate"]
                     .solid_state[0]
+                    .flow_mass_solute[sol]
+                    + m.fs.precipitator["retentate"]
+                    .downstream_state[0]
                     .flow_mass_solute[sol]
                     + m.fs.split_precipitate_recycle.waste_state[0].flow_mass_solute[
                         sol
@@ -474,8 +489,9 @@ class TestFlowsheetCosting(object):
             atmospheric_pressure=101.325,  # ambient pressure, kPa
             operating_pressure=145,  # nanofiltration operating pressure, psi
             simple_costing=True,
+            npv=False,
         )
-        flowsheet_with_costing.add_costing_objectives(m_simple)
+        flowsheet_with_costing.add_costing_objectives(m_simple, npv=False)
         flowsheet_with_costing.add_costing_scaling(m_simple, NS=3, simple_costing=True)
 
         assert_units_consistent(m_simple)
@@ -686,8 +702,9 @@ class TestFlowsheetCosting(object):
             atmospheric_pressure=101.325,  # ambient pressure, kPa
             operating_pressure=145,  # nanofiltration operating pressure, psi
             simple_costing=False,
+            npv=False,
         )
-        flowsheet_with_costing.add_costing_objectives(m_default)
+        flowsheet_with_costing.add_costing_objectives(m_default, npv=False)
         flowsheet_with_costing.add_costing_scaling(
             m_default, NS=3, simple_costing=False
         )

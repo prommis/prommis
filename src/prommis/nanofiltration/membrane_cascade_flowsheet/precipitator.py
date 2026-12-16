@@ -58,10 +58,10 @@ class SplitterData(SeparatorData):
             raise ConfigurationError(
                 "Precipitator unit must be provided with `outlet_list` arg."
             )
-        if len(self.config.outlet_list) != 2:
-            raise ConfigurationError(
-                "Precipitator unit must be provided with two outlets."
-            )
+        # if len(self.config.outlet_list) != 2:
+        #     raise ConfigurationError(
+        #         "Precipitator unit must be provided with two outlets."
+        #     )
 
         # check yields
         sol = [i for i in self.mixed_state.component_list if i != "solvent"]
@@ -86,17 +86,107 @@ class SplitterData(SeparatorData):
     def add_precipitator_constraints(self):
         """
         Add Precipitator constraints.
+        The precipitator model involves a yield-based, pre-precipitation concentration step
+        (e.g., reverse osmosis) that facilitates recycling solvent back into the
+        membrane cascade without precipitation reagents.
+        This is followed by a yield-based precipitation step.
 
-        1. recycle flow contains all water and dilute solutes
-        2. split fraction
+        1. bypass flow sent directly back to as recycled diafiltrate
+        2. yield-based reverse osmosis concentration step
+        3. yield-based precipitation step
         """
         # precipitator yield variables
-        # solutes = [i for i in self.mixed_state.component_list
-        #            if i != 'solvent']
-        # or include generalization for some water in precipitate
         solutes = self.mixed_state.component_list
-        self.yields = Var(solutes, self.outlet_idx)
+        self.yields = Var(solutes, self.outlet_idx, initialize=0, bounds=(0, 1))
 
+        #####
+        # Add bypass
+        #####
+        bypass_flows = ["bypass", "ro"]
+        self.split_inlet = Var(bypass_flows, initialize=0, bounds=(0, 1))
+        self.split_inlet_flows = Var(solutes, bypass_flows, initialize=0)
+
+        #####
+        # add concentration upper bounds
+        #####
+        @self.Constraint(["Li", "Co"], bypass_flows)
+        def conc_limits(b, sol, loc):
+            if sol == "Li":
+                conc_ub = 20 * units.kg / units.m**3  # kg/m^3
+            elif sol == "Co":
+                conc_ub = 200 * units.kg / units.m**3  # kg/m^3
+            else:
+                conc_ub = 200 * units.kg / units.m**3  # generic UB set to 200 kg/m^3
+            return (
+                conc_ub * b.split_inlet_flows["solvent", loc] * units.m**3 / units.hour
+                >= b.split_inlet_flows[sol, loc] * units.kg / units.hour
+            )
+
+        # set initial bypass to 0
+        self.split_inlet["bypass"].fix(1e-8)
+
+        @self.Constraint(doc="Sum of bypass split frac equation")
+        def split_inlet_eqn(b):
+            return sum(b.split_inlet[i] for i in bypass_flows) == 1
+
+        @self.Constraint(
+            self.flowsheet().time,
+            solutes,
+            bypass_flows,
+            doc="Precipitator outlet equations",
+        )
+        def bypass_split_eqn(b, t, sol, flows):
+            if sol == "solvent":
+                return (
+                    b.split_inlet[flows] * b.mixed_state[t].flow_vol
+                    == b.split_inlet_flows["solvent", flows] * units.m**3 / units.hour
+                )
+            return (
+                b.split_inlet[flows] * b.mixed_state[t].flow_mass_solute[sol]
+                == b.split_inlet_flows[sol, flows] * units.kg / units.hour
+            )
+
+        #####
+        # Reverse osmosis
+        #####
+        # minimum flow for RO membrane elements
+        #
+        # assume tubes with .14 recovery
+        # (https://www.lenntech.com/Data-sheets/Filmtec-Membrane-Design-Guidlines-L.pdf)
+        #
+        # assume up to 6 tubes typically used in a stage
+        # (https://www.dupont.com/content/dam/water/amer/us/en/water/public/documents/en/RO-NF-FilmTec-Manual-45-D01504-en.pdf)
+        self.ro_tubes = Var(initialize=6, bounds=(1, 6))
+        self.max_rec_per_tube = Param(initialize=0.14, mutable=True)
+        self.min_flow_per_tube = Param(initialize=1.4, mutable=True)
+
+        @self.Constraint(doc="minimum flow for RO membrane element")
+        def ro_inlet_solvent_lb(b):
+            return self.split_inlet_flows["solvent", "ro"] >= self.min_flow_per_tube / (
+                (1 - self.max_rec_per_tube) ** (self.ro_tubes - 1)
+            )  # m^3/h
+
+        # solvent recovery constraint
+        @self.Constraint(doc="solvent recovery as a function of RO membrane tubes")
+        def ro_recycle_yield(b):
+            return (
+                # log(1 - self.yields["solvent", "recycle"])
+                # == log(1-self.max_rec_per_tube)*(self.ro_tubes)
+                self.yields["solvent", "recycle"]
+                == 1 - (1 - self.max_rec_per_tube) ** (self.ro_tubes)
+            )
+
+        # set solute recycle outlet to be 0
+        for sol in solutes:
+            self.yields[sol, "recycle"].fix(1e-8)
+
+        # fix number of tubes to 1 for initialization
+        self.ro_tubes.fix(1)
+        self.yields["solvent", "recycle"].unfix()
+
+        #####
+        # Product collection
+        #####
         # set solvent product outlet to be 0
         self.yields["solvent", "solid"].fix(0)
 
@@ -114,16 +204,45 @@ class SplitterData(SeparatorData):
         def outlet_yield_eqn(b, t, o, sol):
             o_block = getattr(self, o + "_state")
             if sol == "solvent":
+                if o == "recycle":
+                    return (
+                        b.yields[sol, o]
+                        * b.split_inlet_flows["solvent", "ro"]
+                        * units.m**3
+                        / units.hour
+                        + b.split_inlet_flows["solvent", "bypass"]
+                        * units.m**3
+                        / units.hour
+                        == o_block[t].flow_vol
+                    )
+                else:
+                    return (
+                        b.yields[sol, o]
+                        * b.split_inlet_flows["solvent", "ro"]
+                        * units.m**3
+                        / units.hour
+                        == o_block[t].flow_vol
+                    )
+            if o == "recycle":
                 return (
-                    b.yields[sol, o] * b.mixed_state[t].flow_vol == o_block[t].flow_vol
+                    b.yields[sol, o]
+                    * b.split_inlet_flows[sol, "ro"]
+                    * units.kg
+                    / units.hour
+                    + b.split_inlet_flows[sol, "bypass"] * units.kg / units.hour
+                    == o_block[t].flow_mass_solute[sol]
                 )
-            return (
-                b.yields[sol, o] * b.mixed_state[t].flow_mass_solute[sol]
-                == o_block[t].flow_mass_solute[sol]
-            )
+            else:
+                return (
+                    b.yields[sol, o]
+                    * b.split_inlet_flows[sol, "ro"]
+                    * units.kg
+                    / units.hour
+                    == o_block[t].flow_mass_solute[sol]
+                )
 
         # precipitator volume and residence time relations
-        self.tau = Var(units=units.hour)
+        self.tau = Var(units=units.hour, initialize=1)
         # initial point 100 m^3
         self.volume = Var(units=units.m**3, bounds=(0, 1000), initialize=100)
         self.volume.fixed = True

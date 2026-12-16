@@ -6,7 +6,11 @@
 #####################################################################################################
 
 
-from pyomo.environ import ConcreteModel, Var, assert_optimal_termination
+import textwrap
+from sys import stdout
+
+from pandas import DataFrame
+from pyomo.environ import ConcreteModel, Var, assert_optimal_termination, value
 from pyomo.environ import units as pyunits
 from pyomo.util.check_units import assert_units_consistent
 
@@ -14,6 +18,7 @@ from idaes.core import FlowsheetBlock, UnitModelBlock, UnitModelCostingBlock
 from idaes.core.solvers import get_solver
 from idaes.core.util.model_statistics import degrees_of_freedom
 from idaes.core.util import DiagnosticsToolbox
+from idaes.core.util.tables import stream_table_dataframe_to_string
 
 from prommis.costing.redox_electrodialysis.cost_redox_electrodialysis import (
     RedoxElectrodialysisCosting,
@@ -60,7 +65,7 @@ def build_flowsheet():
             "process_pressure_drop": 0.5 * pyunits.bar,
             "resource_prices": {
                 "FerroCN": 2.15 * pyunits.USD_2018 / pyunits.kg,
-                "FerriCN": 70.85 * pyunits.USD_May_2026 / pyunits.kg,
+                "FerriCN": 67.62 * pyunits.USD_May_2026 / pyunits.kg,
                 "edta": 3.00 * pyunits.USD_May_2026 / pyunits.kg,
             },
             "FerroCN_charge_mass": 0.56 * pyunits.kg,
@@ -70,6 +75,167 @@ def build_flowsheet():
     )
 
     return m
+
+
+def report(self, export=False):
+    """
+    self: flowsheet-level costing block
+    export: generate csv results file to redox-mediated electrodialysis
+      costing results
+    """
+
+    var_dict = {}
+
+    cost_units = str(pyunits.get_units(self.capital_cost))
+    annual_cost_units = str(pyunits.get_units(self.fixed_operating_cost))
+
+    # design basis
+    if hasattr(self, "aem_area"):
+        var_dict["Total AEM Area [m^2]"] = value(self.aem_area)
+
+    if hasattr(self, "cem_area"):
+        var_dict["Total CEM Area [m^2]"] = value(self.cem_area)
+
+    if hasattr(self, "electrode_area"):
+        var_dict["Total Electrode Area [m^2]"] = value(self.electrode_area)
+
+    if hasattr(self, "spacer_area"):
+        var_dict["Total Electrode Area [m^2]"] = value(self.spacer_area)
+
+    if hasattr(self, "stack_power"):
+        var_dict["Stack Power Purchased [kW]"] = value(
+            pyunits.convert(self.stack_power, to_units=pyunits.kW)
+        )
+
+    if hasattr(self, "pump_power"):
+        var_dict["Pump Shaft Power [kW]"] = value(self.pump_power)
+
+    # capital cost
+    if hasattr(self, "capital_cost"):
+        var_dict[f"Total Capital Cost [{cost_units}]"] = value(self.capital_cost)
+
+    if hasattr(self, "aem_cost"):
+        var_dict[f"AEM Cost [{cost_units}]"] = value(self.aem_cost)
+
+    if hasattr(self, "cem_cost"):
+        var_dict[f"CEM Cost [{cost_units}]"] = value(self.cem_cost)
+
+    if hasattr(self, "spacer_cost"):
+        var_dict[f"Spacer Cost [{cost_units}]"] = value(self.spacer_cost)
+
+    if hasattr(self, "cell_pair_hardware_cost"):
+        var_dict[f"Cell Pair Hardware Cost [{cost_units}]"] = value(
+            self.cell_pair_hardware_cost
+        )
+
+    if hasattr(self, "electrode_cost"):
+        var_dict[f"Electrode Cost [{cost_units}]"] = value(self.electrode_cost)
+
+    if hasattr(self, "current_collector_cost"):
+        var_dict[f"Current Collector Cost [{cost_units}]"] = value(
+            self.current_collector_cost
+        )
+
+    if hasattr(self, "redox_channel_hardware_cost"):
+        var_dict[f"Redox Channel Hardware Cost [{cost_units}]"] = value(
+            self.redox_channel_hardware_cost
+        )
+
+    if hasattr(self, "rectifier_cost"):
+        var_dict[f"Rectifier Cost [{cost_units}]"] = value(self.rectifier_cost)
+
+    if hasattr(self, "pump_cost"):
+        var_dict[f"Pump Cost [{cost_units}]"] = value(self.pump_cost)
+
+    if hasattr(self, "electrolyte_charge_cost"):
+        var_dict[f"Initial Electrolyte Charge Cost [{cost_units}]"] = value(
+            self.electrolyte_charge_cost
+        )
+
+        var_dict[f"FerroCN Charge Cost [{cost_units}]"] = value(
+            self.FerroCN_charge_cost
+        )
+
+        var_dict[f"FerriCN Charge Cost [{cost_units}]"] = value(
+            self.FerriCN_charge_cost
+        )
+
+        var_dict[f"EDTA Charge Cost [{cost_units}]"] = value(self.edta_charge_cost)
+
+    # fixed O&M cost
+    if hasattr(self, "fixed_operating_cost"):
+        var_dict[f"Total Fixed O&M Cost [{annual_cost_units}]"] = value(
+            self.fixed_operating_cost
+        )
+
+    if hasattr(self, "membrane_replacement_cost"):
+        var_dict[f"Membrane Replacement Cost [{annual_cost_units}]"] = value(
+            self.membrane_replacement_cost
+        )
+
+    if hasattr(self, "electrode_replacement_cost"):
+        var_dict[f"Electrode Replacement Cost [{annual_cost_units}]"] = value(
+            self.electrode_replacement_cost
+        )
+
+    if hasattr(self, "maintenance_labor_chemical_cost"):
+        var_dict[f"Maintenance, Labor and Chemical Cost [{annual_cost_units}]"] = value(
+            self.maintenance_labor_chemical_cost
+        )
+
+    # variable O&M cost
+    if hasattr(self, "variable_operating_cost"):
+        var_dict[f"Total Variable O&M Cost [{annual_cost_units}]"] = value(
+            self.variable_operating_cost
+        )
+
+    if hasattr(self, "stack_electricity_cost"):
+        var_dict[f"Stack Electricity Cost [{annual_cost_units}]"] = value(
+            self.stack_electricity_cost
+        )
+
+    if hasattr(self, "pump_operating_cost"):
+        var_dict[f"Pump Electricity Cost [{annual_cost_units}]"] = value(
+            self.pump_operating_cost
+        )
+
+    if hasattr(self, "electrolyte_replacement_cost"):
+        var_dict[f"Electrolyte Replacement Cost [{annual_cost_units}]"] = value(
+            self.electrolyte_replacement_cost
+        )
+
+    # total annual operating cost
+    if hasattr(self, "fixed_operating_cost") and hasattr(
+        self, "variable_operating_cost"
+    ):
+        var_dict[f"Total Annual Operating Cost [{annual_cost_units}]"] = value(
+            self.fixed_operating_cost + self.variable_operating_cost
+        )
+
+    self.report_dir = {}
+    self.report_dir["Value"] = {}
+    self.report_dir["pos"] = {}
+
+    count = 1
+    for k, v in var_dict.items():
+        self.report_dir["Value"][k] = value(v)
+        self.report_dir["pos"][k] = count
+        count += 1
+
+    df = DataFrame.from_dict(self.report_dir, orient="columns")
+    del df["pos"]
+    if export:
+        df.to_csv(f"{self.parent_block().local_name}_redoxED_costing_report.csv")
+
+    print("\n" + "=" * 84)
+    print("Redox-mediated electrodialysis costing report")
+    print("-" * 84)
+    stdout.write(
+        textwrap.indent(
+            stream_table_dataframe_to_string(df, float_format="{:.2f}".format), " " * 4
+        )
+    )
+    print("\n" + "=" * 84 + "\n")
 
 
 def main():
@@ -88,6 +254,8 @@ def main():
     assert_units_consistent(m)
     assert_optimal_termination(results)
     dt.assert_no_numerical_warnings()
+
+    report(m.fs.redoxED.costing, export=False)
 
     return m
 

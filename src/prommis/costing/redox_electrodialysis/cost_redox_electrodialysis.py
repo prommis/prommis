@@ -333,15 +333,9 @@ class RedoxElectrodialysisCostingData(FlowsheetCostingBlockData):
             units=pyunits.hr / pyunits.year,
             doc="Hours the stack runs per year",
         )
-        self.factor_maintenance = Param(
-            initialize=0.02,
-            mutable=True,
-            units=pyunits.year**-1,
-            doc="Annual maintenance cost as a fraction of equipment cost."
-            "This excludes membranes and electrodes since they are replaced separately",
-        )
         self.factor_maintenance_labor_chemical = Param(
             initialize=0.03,
+            mutable=True,
             domain=NonNegativeReals,
             doc="Maintenance-labor-chemical factor [fraction of investment cost/year]",
             units=pyunits.year**-1,

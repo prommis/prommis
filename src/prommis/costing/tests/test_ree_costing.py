@@ -43,6 +43,9 @@ from prommis.costing.ree_costing_dictionaries import (
 from prommis.nanofiltration.costing.diafiltration_cost_model import (
     DiafiltrationCostingData,
 )
+from prommis.costing.redox_electrodialysis.cost_redox_electrodialysis import (
+    RedoxElectrodialysisCostingData,
+)
 
 _, watertap_costing_available = attempt_import("watertap.costing")
 if watertap_costing_available:
@@ -2834,6 +2837,318 @@ class TestDiafiltrationCosting(object):
 
         assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
             577.2501, rel=1e-4
+        )
+
+
+class TestRedoxElectrodialysisCosting(object):
+    @pytest.fixture(scope="class")
+    def model(self):
+        m = base_model()
+
+        m.fs.redoxED = UnitModelBlock()
+
+        m.fs.redoxED.cell_width = pyo.Var(
+            initialize=0.1,
+            units=pyunits.m,
+            doc="Width of a diluate/concentrate channel,",
+        )
+        m.fs.redoxED.cell_length = pyo.Var(
+            initialize=0.5,
+            units=pyunits.m,
+            doc="Length of a diluate/concentrate channel",
+        )
+        m.fs.redoxED.power_electrical = pyo.Var(
+            initialize=0.35,
+            units=pyunits.kW,
+            doc="Direct current electrical load of the stack",
+        )
+
+        m.fs.redoxED.cell_width.fix()
+        m.fs.redoxED.cell_length.fix()
+        m.fs.redoxED.power_electrical.fix()
+
+        m.fs.redoxED.costing = UnitModelCostingBlock(
+            flowsheet_costing_block=m.fs.costing,
+            costing_method=RedoxElectrodialysisCostingData.cost_redox_electrodialysis,
+            costing_method_arguments={
+                "has_rectifier": True,
+                "num_aem": 10,
+                "num_cem": 11,
+                "redox_circulation_flow_vol": 10 * pyunits.L / pyunits.min,
+                "redox_circulation_pressure_drop": 0.5 * pyunits.bar,
+                "process_flow_vol": 10 * pyunits.L / pyunits.min,
+                "process_pressure_drop": 0.5 * pyunits.bar,
+                "resource_prices": {
+                    "FerroCN": 2.15 * pyunits.USD_2018 / pyunits.kg,
+                    "FerriCN": 67.62 * pyunits.USD_May_2026 / pyunits.kg,
+                    "edta": 3.00 * pyunits.USD_May_2026 / pyunits.kg,
+                },
+                "FerroCN_charge_mass": 0.56 * pyunits.kg,
+                "FerriCN_charge_mass": 0.56 * pyunits.kg,
+                "edta_charge_mass": 2.92 * pyunits.kg,
+            },
+        )
+
+        return m
+
+    @pytest.mark.unit
+    def test_model(self, model):
+
+        assert (
+            model.fs.redoxED.costing.costing_package.base_currency
+            == pyunits.USD_UKy_2019
+        )
+        assert model.fs.redoxED.costing.costing_package.base_period == pyunits.year
+
+        assert isinstance(model.fs.redoxED.costing.aem_reference_cost, pyo.Param)
+        assert not hasattr(model.fs.costing, "aem_reference_cost")
+
+        assert isinstance(model.fs.redoxED.costing.capital_cost, pyo.Var)
+        assert isinstance(model.fs.redoxED.costing.fixed_operating_cost, pyo.Var)
+        assert isinstance(model.fs.redoxED.costing.variable_operating_cost, pyo.Var)
+        assert isinstance(
+            model.fs.redoxED.costing.capital_cost_constraint, pyo.Constraint
+        )
+        assert isinstance(
+            model.fs.redoxED.costing.fixed_operating_cost_constraint, pyo.Constraint
+        )
+        assert isinstance(
+            model.fs.redoxED.costing.variable_operating_cost_constraint, pyo.Constraint
+        )
+
+    @pytest.mark.component
+    def test_REE_redox_electrodialysis_costing(self, model):
+        CEPCI_year_units = getattr(pyunits, "USD_" + model.fs.costing.config.CEPCI_year)
+
+        # set some parameter values
+        labor_types = [
+            "skilled",
+            "unskilled",
+            "supervisor",
+            "maintenance",
+            "technician",
+            "engineer",
+        ]
+
+        labor_rates = [24.98, 19.08, 30.39, 22.73, 21.97, 45.85]  # USD/hr
+        labor_rates_dict = dict(zip(labor_types, labor_rates))
+
+        operators_per_shift = [4, 9, 2, 2, 2, 3]
+        operators_per_shift_dict = dict(zip(labor_types, operators_per_shift))
+
+        model.fs.costing.labor_burden.set_value(
+            25 * pyunits.percent
+        ),  # % fringe benefits
+
+        for l in labor_types:
+            model.fs.costing.labor_rates[l].set_value(
+                labor_rates_dict[l] * CEPCI_year_units / pyunits.hr
+            )
+            model.fs.costing.operators_per_shift[l].set_value(
+                operators_per_shift_dict[l]
+            )
+
+        # add plant-level cost constraints
+
+        model.fs.feedstock = pyo.Var(initialize=500, units=pyunits.ton / pyunits.hr)
+        model.fs.feedstock.fix()
+        model.fs.feed_grade = pyo.Var(initialize=356.64, units=pyunits.ppm)
+        model.fs.feed_grade.fix()
+
+        # for convenience
+        model.fs.annual_operating_hours = pyo.Param(
+            initialize=8 * 3 * 336,
+            mutable=False,
+            units=pyunits.hours / pyunits.year,
+        )
+
+        model.fs.recovery_rate_per_year = pyo.Var(
+            initialize=39.3
+            * pyunits.kg
+            / pyunits.hr
+            * 0.8025  # TREO (total rare earth oxide), 80.25% REE in REO
+            * model.fs.annual_operating_hours,
+            units=pyunits.kg / pyunits.yr,
+        )
+        model.fs.recovery_rate_per_year.fix()
+
+        # the land cost is the lease cost, or refining cost of REO produced
+        model.fs.land_cost = pyo.Expression(
+            expr=0.303736
+            * 1e-6
+            * model.fs.costing.CEPCI_units
+            / pyunits.ton
+            * pyunits.convert(model.fs.feedstock, to_units=pyunits.ton / pyunits.hr)
+            * model.fs.annual_operating_hours
+        )
+
+        # dummy reagent with cost of 1 USD/kg for each section
+        reagent_costs = (
+            (  # all USD/year
+                302962  # Crushing and Screening
+                + 0  # Dry Grinding
+                + 5767543  # Roasting
+                + 199053595  # Leaching
+                + 152303329  # Rougher Solvent Extraction
+                + 43702016  # Cleaner Solvent Extraction
+                + 7207168  # Solvent Extraction Wash and Saponification
+                + 1233763  # Rare Earth Element Precipiation
+                + 18684816  # Water Treatment
+            )
+            * pyunits.kg
+            / pyunits.year
+        )
+
+        model.fs.reagents = pyo.Var(
+            model.fs.time,
+            initialize=reagent_costs / (model.fs.annual_operating_hours),
+            units=pyunits.kg / pyunits.hr,
+        )
+        model.fs.reagents.fix()
+
+        model.fs.solid_waste = pyo.Var(
+            model.fs.time, initialize=11136 / 24, units=pyunits.ton / pyunits.hr
+        )  # non-hazardous solid waste
+        model.fs.solid_waste.fix()
+
+        model.fs.precipitate = pyo.Var(
+            model.fs.time, initialize=732 / 24, units=pyunits.ton / pyunits.hr
+        )  # non-hazardous precipitate
+        model.fs.precipitate.fix()
+
+        model.fs.dust_and_volatiles = pyo.Var(
+            model.fs.time, initialize=120 / 24, units=pyunits.ton / pyunits.hr
+        )  # dust and volatiles
+        model.fs.dust_and_volatiles.fix()
+
+        model.fs.power = pyo.Var(model.fs.time, initialize=14716, units=pyunits.hp)
+        model.fs.power.fix()
+
+        resources = [
+            "reagents",
+            "nonhazardous_solid_waste",
+            "nonhazardous_precipitate_waste",
+            "dust_and_volatiles",
+            "power",
+        ]
+
+        rates = [
+            model.fs.reagents,
+            model.fs.solid_waste,
+            model.fs.precipitate,
+            model.fs.dust_and_volatiles,
+            model.fs.power,
+        ]
+
+        # define product flowrates
+
+        pure_product_output_rates = {
+            "Sc2O3": 1.9 * pyunits.kg / pyunits.hr,
+            "Dy2O3": 0.4 * pyunits.kg / pyunits.hr,
+            "Gd2O3": 0.5 * pyunits.kg / pyunits.hr,
+        }
+
+        mixed_product_output_rates = {
+            "Sc2O3": 0.00143 * pyunits.kg / pyunits.hr,
+            "Y2O3": 0.05418 * pyunits.kg / pyunits.hr,
+            "La2O3": 0.13770 * pyunits.kg / pyunits.hr,
+            "CeO2": 0.37383 * pyunits.kg / pyunits.hr,
+            "Pr6O11": 0.03941 * pyunits.kg / pyunits.hr,
+            "Nd2O3": 0.17289 * pyunits.kg / pyunits.hr,
+            "Sm2O3": 0.02358 * pyunits.kg / pyunits.hr,
+            "Eu2O3": 0.00199 * pyunits.kg / pyunits.hr,
+            "Gd2O3": 0.00000 * pyunits.kg / pyunits.hr,
+            "Tb4O7": 0.00801 * pyunits.kg / pyunits.hr,
+            "Dy2O3": 0.00000 * pyunits.kg / pyunits.hr,
+            "Ho2O3": 0.00000 * pyunits.kg / pyunits.hr,
+            "Er2O3": 0.00000 * pyunits.kg / pyunits.hr,
+            "Tm2O3": 0.00130 * pyunits.kg / pyunits.hr,
+            "Yb2O3": 0.00373 * pyunits.kg / pyunits.hr,
+            "Lu2O3": 0.00105 * pyunits.kg / pyunits.hr,
+        }
+
+        # argument related to Fixed OM costs
+        model.fs.costing.build_REE_process_costs(
+            feedstock_rate=model.fs.feedstock,
+            production_rate=model.fs.recovery_rate_per_year,
+            pure_product_output_rates=pure_product_output_rates,
+            mixed_product_output_rates=mixed_product_output_rates,
+            # arguments related to total owners costs
+            land_cost=model.fs.land_cost,
+            resources=dict(zip(resources, rates)),
+            resource_prices={
+                "reagents": 1 * CEPCI_year_units / pyunits.kg,
+            },
+            chemicals=["reagents"],
+            waste=[
+                "nonhazardous_solid_waste",
+                "nonhazardous_precipitate_waste",
+                "dust_and_volatiles",
+            ],
+        )
+
+        # define reagent fill costs as an other plant cost so framework adds this to TPC calculation
+        model.fs.costing.other_plant_costs.unfix()
+        model.fs.costing.other_plant_costs_eq = pyo.Constraint(
+            expr=(
+                model.fs.costing.other_plant_costs
+                == pyunits.convert(
+                    1218073 * pyunits.USD_2016  # Rougher Solvent Extraction
+                    + 48723 * pyunits.USD_2016  # Cleaner Solvent Extraction
+                    + 182711
+                    * pyunits.USD_2016,  # Solvent Extraction Wash and Saponification
+                    to_units=model.fs.costing.CEPCI_units,
+                )
+            )
+        )
+
+        assert degrees_of_freedom(model) == 0
+
+        dt = DiagnosticsToolbox(model=model)
+        dt.assert_no_structural_warnings()
+
+        REECostingData.initialize(model.fs.costing)
+
+        solver = get_solver()
+        results = solver.solve(model, tee=False)
+        assert_optimal_termination(results)
+
+        dt.assert_no_numerical_warnings()
+
+        assert value(model.fs.costing.total_BEC) == pytest.approx(44.33046, rel=1e-4)
+        assert value(
+            pyunits.convert(
+                model.fs.redoxED.costing.capital_cost,
+                to_units=model.fs.costing.CEPCI_units,
+            )
+        ) == pytest.approx(22388.07571 * 1e-6, rel=1e-4)
+        assert value(
+            pyunits.convert(
+                model.fs.redoxED.costing.fixed_operating_cost,
+                to_units=model.fs.costing.CEPCI_units / pyunits.year,
+            )
+        ) == pytest.approx(814.04299 * 1e-6, rel=1e-4)
+
+        assert value(
+            pyunits.convert(
+                model.fs.redoxED.costing.variable_operating_cost,
+                to_units=model.fs.costing.CEPCI_units / pyunits.year,
+            )
+        ) == pytest.approx(266.77963 * 1e-6, rel=1e-4)
+
+        assert value(model.fs.costing.custom_fixed_costs) == pytest.approx(
+            814.04299 * 1e-6, rel=1e-4
+        )
+
+        assert value(model.fs.costing.custom_variable_costs) == pytest.approx(
+            266.77963 * 1e-6, rel=1e-4
+        )
+
+        assert value(model.fs.costing.total_fixed_OM_cost) == pytest.approx(
+            11.52137, rel=1e-4
+        )
+        assert value(model.fs.costing.total_variable_OM_cost[0]) == pytest.approx(
+            576.06643, rel=1e-4
         )
 
 

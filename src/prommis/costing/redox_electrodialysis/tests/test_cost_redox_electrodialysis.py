@@ -17,6 +17,7 @@ from pyomo.environ import (
 )
 from pyomo.environ import units as pyunits
 from pyomo.util.check_units import assert_units_consistent, assert_units_equivalent
+from pyomo.util.calc_var_value import calculate_variable_from_constraint
 
 import pytest
 import re
@@ -93,26 +94,26 @@ def test_build(model):
     assert isinstance(model.fs.redoxED.costing.rectifier_cost, Expression)
     assert isinstance(model.fs.redoxED.costing.pump_cost, Expression)
     assert isinstance(model.fs.redoxED.costing.electrolyte_charge_cost, Expression)
-    assert isinstance(model.fs.costing.aem_reference_cost, Param)
-    assert isinstance(model.fs.costing.cem_reference_cost, Param)
-    assert isinstance(model.fs.costing.spacer_reference_cost, Param)
-    assert isinstance(model.fs.costing.electrode_reference_cost, Param)
-    assert isinstance(model.fs.costing.current_collector_reference_cost, Param)
-    assert isinstance(model.fs.costing.rectifier_reference_cost, Param)
-    assert isinstance(model.fs.costing.pump_reference_cost, Param)
-    assert isinstance(model.fs.costing.pump_base_capacity, Param)
-    assert isinstance(model.fs.costing.pump_scaling_exponent, Param)
-    assert isinstance(model.fs.costing.redox_channel_hardware_factor, Param)
-    assert isinstance(model.fs.costing.cell_pair_hardware_factor, Param)
-    assert isinstance(model.fs.costing.factor_membrane_replacement, Param)
-    assert isinstance(model.fs.costing.factor_electrode_replacement, Param)
-    assert isinstance(model.fs.costing.rectifier_efficiency, Param)
-    assert isinstance(model.fs.costing.pump_efficiency, Param)
-    assert isinstance(model.fs.costing.annual_operating_hours, Param)
-    assert isinstance(model.fs.costing.factor_maintenance_labor_chemical, Param)
-    assert isinstance(model.fs.costing.factor_electrolyte_replacement, Param)
-    assert isinstance(model.fs.costing.num_redox_pumps, Param)
-    assert isinstance(model.fs.costing.num_process_pumps, Param)
+    assert isinstance(model.fs.redoxED.costing.aem_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.cem_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.spacer_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.electrode_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.current_collector_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.rectifier_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.pump_reference_cost, Param)
+    assert isinstance(model.fs.redoxED.costing.pump_base_capacity, Param)
+    assert isinstance(model.fs.redoxED.costing.pump_scaling_exponent, Param)
+    assert isinstance(model.fs.redoxED.costing.redox_channel_hardware_factor, Param)
+    assert isinstance(model.fs.redoxED.costing.cell_pair_hardware_factor, Param)
+    assert isinstance(model.fs.redoxED.costing.factor_membrane_replacement, Param)
+    assert isinstance(model.fs.redoxED.costing.factor_electrode_replacement, Param)
+    assert isinstance(model.fs.redoxED.costing.rectifier_efficiency, Param)
+    assert isinstance(model.fs.redoxED.costing.pump_efficiency, Param)
+    assert isinstance(model.fs.redoxED.costing.annual_operating_hours, Param)
+    assert isinstance(model.fs.redoxED.costing.factor_maintenance_labor_chemical, Param)
+    assert isinstance(model.fs.redoxED.costing.factor_electrolyte_replacement, Param)
+    assert isinstance(model.fs.redoxED.costing.num_redox_pumps, Param)
+    assert isinstance(model.fs.redoxED.costing.num_process_pumps, Param)
 
     assert degrees_of_freedom(model) == 0
 
@@ -345,3 +346,28 @@ def test_pump_flow_without_pressure_drop():
     )
     assert value(model.fs.redoxED.costing.pump_power) == 0
     assert value(model.fs.redoxED.costing.pump_operating_cost) == 0
+
+
+@pytest.mark.unit
+def test_no_maintenance_labor_chemical():
+    model = base_model()
+    model.fs.redoxED.costing = UnitModelCostingBlock(
+        flowsheet_costing_block=model.fs.costing,
+        costing_method=RedoxElectrodialysisCostingData.cost_redox_electrodialysis,
+        costing_method_arguments={"include_maintenance_labor_chemical": False},
+    )
+
+    assert not hasattr(model.fs.redoxED.costing, "maintenance_labor_chemical_cost")
+
+    calculate_variable_from_constraint(
+        model.fs.redoxED.costing.fixed_operating_cost,
+        model.fs.redoxED.costing.fixed_operating_cost_constraint,
+    )
+
+    assert value(model.fs.redoxED.costing.fixed_operating_cost) == pytest.approx(
+        value(
+            model.fs.redoxED.costing.membrane_replacement_cost
+            + model.fs.redoxED.costing.electrode_replacement_cost
+        ),
+        rel=1e-4,
+    )

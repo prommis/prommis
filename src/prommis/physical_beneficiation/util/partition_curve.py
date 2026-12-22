@@ -61,6 +61,7 @@ King, R. P., Juckes, A. H., & Stirling, P. A. (1992). A quantitative model for t
 Wills, B. A., & Finch, J. A. (2016). Wills' Mineral Processing Technology (8th ed.).
     Butterworth-Heinemann, Oxford. ISBN 978-0-08-097053-0. (Partition curves and Ep.)
 """
+
 __author__ = "Lingyan Deng"
 
 import math

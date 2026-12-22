@@ -111,6 +111,7 @@ ASTM D388-05 (2012). Standard Classification of Coals by Rank, Section 9.2.1, Eq
     formula for gross calorific value, mineral-matter-free basis). ASTM International.
     https://store.astm.org/d0388-05.html
 """
+
 __author__ = "Lingyan Deng"
 
 HEATING_VALUE_METHODS = ("measured", "igt", "mesroghli", "mesroghli_proximate", "parr")

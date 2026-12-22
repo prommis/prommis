@@ -319,6 +319,8 @@ Wills, B. A., & Finch, J. A. (2016). Wills' Mineral Processing Technology (8th e
 References for the Lynch and Tromp curves are in the partition_curve module.
 """
 
+__author__ = "Lingyan Deng"
+
 import math
 
 import pyomo.environ as pyo

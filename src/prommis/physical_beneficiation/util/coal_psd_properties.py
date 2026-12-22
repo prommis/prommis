@@ -196,6 +196,7 @@ ASTM D3172-13(2021), Standard Practice for Proximate Analysis of Coal and Coke; 
 Surrogate gcv models: see prommis.physical_beneficiation.util.coal_heating_value (Mason &
     Gandhi, 1983; Mesroghli et al., 2009; ASTM D388-05).
 """
+__author__ = "Lingyan Deng"
 
 from pyomo.common.config import ConfigValue, In
 from pyomo.environ import ConcreteModel, Expression, Param, Set, units, value

@@ -58,6 +58,9 @@ dev = [
 version_scheme = "only-version"
 local_scheme = "node-and-date"
 
+[tool.setuptools.package-data]
+"prommis.produced_water" = ["data/**/*"]
+
 [tool.pylint.main]
 py-version = "3.11"
 load-plugins = ["prommis._pylint_plugins"]
@@ -136,6 +139,9 @@ Theis = "Theis"
 # Atomic elements
 Nd = "Nd"
 Ba = "Ba"
+# Fixed operations and maintenance costs
+FOM = "FOM"
+fom = "fom"
 
 [tool.typos.default]
 extend-ignore-re = [

@@ -868,6 +868,8 @@ class TestNegativeMiddlingsGuard(object):
             mid = value(unit.properties_middlings[0].flow_mass_sized_comp_size[cell])
             assert mid >= 0.0
             split = value(unit.solids_split["middlings", cell[0], cell[1]])
-            diff = value(unit.recovery["inner", *cell] - unit.recovery["outer", *cell])
+            diff = value(
+                unit.recovery[("inner", *cell)] - unit.recovery[("outer", *cell)]
+            )
             # smooth_max(diff, 0, 1e-6): equals max(diff, 0) to within 1e-6
             assert split == pytest.approx(max(diff, 0.0), abs=1e-6)
